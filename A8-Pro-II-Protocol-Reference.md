@@ -24,6 +24,7 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 | §13 | The write path (4 Sep, late). Integration v0.2.3 + the dashboard save button. |
 | §14 | Master vs Peak vs Schedule (4 Sep, **earlier** — §13 is its sequel). Out of chronological order so §13's published numbering stays put. |
 | ~~§15~~ | Retired 5 Sep 2026. Current state, open items and standing rules moved to a private status document that is rewritten rather than appended. Nothing is renumbered; §15 is simply not reused. |
+| §17 | Preset apply latency (6 Sep). Placed **before** §16 so the revision history stays the trailing appendix — a reorder, not a renumber. |
 
 ---
 
@@ -33,58 +34,68 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 > 🔑 **Do not read this file whole.** Find the section here, then read only its
 > line range. Numbers drift — confirm with `grep -n "^### 13.3" <file>`.
 
-- **§0 Executive summary** — L93
-- **§1 Channel model** — L115
-  - §1.1 Scaling — L140
-- **§2 Command grammar** — L152
-  - §2.1 Live channel set — L156
-  - §2.2 Other commands found in the app — L166
-- **§3 `read=config` response format** — L186
-- **§4 `save=` blob format** — L216
-- **§5 Three routes to Home Assistant** — L240
-  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L245
-  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L259
-  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L278
-  - §5.4 Topic reference — L293
-- **§6 Hardware test plan — protocol discovery** — L305
-  - §6.1 Does the local HTTP server still exist? — do this first — L310
-  - §6.2 Port sweep — L328
-  - §6.3 Where does the light actually connect? — L337
-  - §6.4 Serial numbers — L350
-- **§7 Security findings — worth acting on regardless** — L357
-- **§8 Artefacts** — L385
-- **§9 Hardware confirmation (3 Sep 2026)** — L406
-- **§10 Home Assistant — the first install (3 Sep 2026)** — L435
-  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L465
-  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L474
-  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L480
-- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L496
-  - §11.1 Integration v0.2.1 — L510
-  - §11.2 Home Assistant objects introduced here — L526
-- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L548
-  - §12.1 Objects — L550
-  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L568
-  - §12.3 Hardware: the burst reboot reproduced — L578
-  - §12.4 The preset set (supersedes the ratio lists in §10) — L585
-  - §12.5 Editable Default, and the native-types gotcha — L604
-  - §12.6 Two dashboard caveats that will look like bugs — L626
-- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L646
-  - §13.1 What happened — L652
-  - §13.2 Two causes, both in the write path — L667
-  - §13.3 Integration v0.2.3 — L685
-  - §13.4 What this does *not* fix — L718
-  - §13.5 Dashboard and wording — L730
-  - §13.7 The dashboard now saves, and says whether it worked — L742
-- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L793
-  - §14.1 The three findings — L800
-  - §14.2 The three controls, precisely — L816
-  - §14.3 The master decays — evidence, 4 Sep 2026 — L834
-  - §14.4 The schedule toggle is asymmetric — L855
-  - §14.5 What is wrong, ranked — L884
-  - §14.6 Tests to run on hardware (in order) — L894
-  - §14.7 Proposed fixes (decide after tests A and C) — L914
-  - §14.8 Standing facts — L935
-- **§16 Revision history — superseded claims** — L950
+- **§0 Executive summary** — L104
+- **§1 Channel model** — L126
+  - §1.1 Scaling — L151
+- **§2 Command grammar** — L163
+  - §2.1 Live channel set — L167
+  - §2.2 Other commands found in the app — L177
+- **§3 `read=config` response format** — L197
+- **§4 `save=` blob format** — L227
+- **§5 Three routes to Home Assistant** — L251
+  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L256
+  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L270
+  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L289
+  - §5.4 Topic reference — L304
+- **§6 Hardware test plan — protocol discovery** — L316
+  - §6.1 Does the local HTTP server still exist? — do this first — L321
+  - §6.2 Port sweep — L339
+  - §6.3 Where does the light actually connect? — L348
+  - §6.4 Serial numbers — L361
+- **§7 Security findings — worth acting on regardless** — L368
+- **§8 Artefacts** — L396
+- **§9 Hardware confirmation (3 Sep 2026)** — L417
+- **§10 Home Assistant — the first install (3 Sep 2026)** — L446
+  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L476
+  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L485
+  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L491
+- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L507
+  - §11.1 Integration v0.2.1 — L521
+  - §11.2 Home Assistant objects introduced here — L537
+- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L559
+  - §12.1 Objects — L561
+  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L579
+  - §12.3 Hardware: the burst reboot reproduced — L589
+  - §12.4 The preset set (supersedes the ratio lists in §10) — L596
+  - §12.5 Editable Default, and the native-types gotcha — L618
+  - §12.6 Two dashboard caveats that will look like bugs — L640
+- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L660
+  - §13.1 What happened — L666
+  - §13.2 Two causes, both in the write path — L681
+  - §13.3 Integration v0.2.3 — L699
+  - §13.4 What this does *not* fix — L733
+  - §13.5 Dashboard and wording — L749
+  - §13.7 The dashboard now saves, and says whether it worked — L761
+- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L815
+  - §14.1 The three findings — L822
+  - §14.2 The three controls, precisely — L838
+  - §14.3 The master decays — evidence, 4 Sep 2026 — L856
+  - §14.4 The schedule toggle is asymmetric — L877
+  - §14.5 What is wrong, ranked — L910
+  - §14.6 Tests to run on hardware (in order) — L920
+  - §14.7 Proposed fixes (decide after tests A and C) — L950
+  - §14.8 Standing facts — L974
+- **§17 Preset apply latency in manual mode (6 Sep 2026)** — L989
+  - §17.1 The symptom — L1003
+  - §17.2 Where the requests go — L1012
+  - §17.3 The pacing is protection, not overhead — L1043
+  - §17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in — L1060
+  - §17.5 The proposed change, and what it would cost — L1095
+  - §17.6 ⚠ The regression the proposal does not address — L1144
+  - §17.7 What shipped on the AquaPi side, so it is not duplicated — L1159
+  - §17.8 What is still unmeasured — L1174
+  - §17.9 Release mechanics — L1187
+- **§16 Revision history — superseded claims** — L1199
 
 <!-- /SECTION-INDEX -->
 
@@ -598,6 +609,9 @@ Adding a preset is three edits: the name into `input_select.reef_spectrum_preset
 whose `tap_action` calls `script.reef_spectrum_apply` with the eight ratios in `data`, and a copy of
 the card-mod highlight style with that name substituted.
 
+⚠ **A preset tap is not free** — it is eight HTTP requests per fixture, sixteen if the preset also
+moves the master. Costed in §17.2.
+
 Dashboard tab order changed on 3 Sep: the Lighting view is `views[3]`. Locate cards by search rather
 than by a remembered index.
 
@@ -695,7 +709,8 @@ photoperiod write, and the only visible symptom is a dark tank with a dashboard 
 - **Per-fixture isolation.** `_apply_each` runs the action against every fixture, collects failures
   and raises one error at the end naming the hosts that failed and the tally. `DEVICE_SPACING = 1.0 s`
   between fixtures — three back-to-back configuration writes over one 2.4 GHz radio is the pattern
-  behind both the timeouts and the burst reboot.
+  behind both the timeouts and the burst reboot. ⚠ **This covers the service path only** — the
+  channel-entity path a preset uses does not go through `_apply_each` (§17.3).
 - **A failed pre-save read no longer aborts the save.** `_save` falls back to the last good poll. The
   only fields it supplies are ones the integration does not change (fan thresholds, timers, and
   whichever of levels/schedule is not being written), at most one poll interval stale. It still
@@ -722,6 +737,10 @@ still the user-visible bug. Deliberately deferred: it would put a debounced flas
 write path that was, until v0.2.3, losing whole requests. Fix the transport, watch the new mismatch
 sensor for a day, then decide. §14.6 test C (does `set_manual` with levels survive the re-apply timer
 and a reboot?) is what gates it.
+
+⚠ **Amended 6 Sep 2026.** Test C no longer gates option 1 in the sense meant here: the HA-model half
+was answered from source and the answer is that `set_manual` is *not* a drop-in (§17.4). What gates
+option 1 now is the mode-branching question in §17.6.
 
 Also unchanged: the re-apply interval is still unmeasured (§14.6 test A), and `preview=` is still
 untested (§14.6 test B) — it would make a master change one request instead of eight, which matters
@@ -753,6 +772,9 @@ Developer Tools, which is how a step gets skipped.
   reached only some of the three is reported rather than assumed. The failure notification names the
   fixtures still in the wrong state. **This is the check that would have caught §13.1 in one press.**
 - Both service calls carry `continue_on_error: true` so the verification branch always runs.
+
+⚠ The "no levels" call above saves `effective_pct` — set point × master, not the set points. See
+§17.4; it is why this button does what it does.
 
 Two roll-up helpers, both created through the config flow (not YAML), so they stay UI-editable:
 
@@ -881,6 +903,10 @@ Consequences:
    `reef_lights_schedule_off` does in fact park the lights dark. The "freeze" language predates that
    automation and is retired (§13.5): **schedule off = manual, saved dark**.
 
+⚠ The ordering in `reef_lights_schedule_off` — masters off *then* `set_manual off` — is what keeps
+HA's model and the fixture agreeing today. §17.5 notes why that stops being free if `set_manual`
+becomes a writer of HA's model.
+
 ### 14.5 What is wrong, ranked
 
 1. 🔻 **The master does not persist.** A manual master change is a live set only, so it is undone by
@@ -903,10 +929,20 @@ a fixture — reproduced twice on 09/03, §12).
 **B. `preview=` on hardware.** Still untested. `preview=<hour>&w=<0-100>&b=…` sets all channels in
 one call instead of eight — directly relevant to the burst-reboot problem, and it would make a
 master change one HTTP request. Test on Light 3 first (the one that has already rebooted once).
+🔑 **More interesting since §17, not less**: a single-request `push_all` would fix the *live* master
+path, which is the half §17.5 does not touch.
 
-**C. Does `set_manual` with levels persist a master?** `aipai_a8.set_manual` already takes
-`levels`. Verify that a save-backed manual write survives the re-apply timer and a reboot. If it
-does, §14.7 option 1 is a small change. **This test gates option 1** (§13.4).
+**C. Does a save-backed manual write survive the re-apply timer at non-zero levels?**
+⚠ **Rewritten 6 Sep 2026 — see §17.4.** The original wording added "if it does, §14.7 option 1 is a
+small change", i.e. that `aipai_a8.set_manual` is a drop-in for the preset path. That inference is
+wrong: `save_manual` writes the fixture and never moves `setpoint`, `master_pct` or `master_on`, so
+it would leave HA's sliders stale and correctly trip `binary_sensor.*_stored_config_differs` on a
+fault it created itself.
+
+What remains is the firmware question, and only at **non-zero** levels — §11 and §14.2 already
+answer it at 0 % (a fixture parked in mode 0 at all-zero stayed dark past 10 minutes; a reboot
+restores stored levels). **This test no longer gates option 1** (§13.4); it confirms option 1's
+foundation. What gates option 1 now is §17.6.
 
 **D. off → on with masters off.** Confirm §14.4.1 end to end. *Largely obsolete since §13.5 sets the
 masters on schedule→on, but still worth one pass to confirm the display now matches the tank.*
@@ -920,6 +956,9 @@ state, so volume is low. This makes HA's master mean what the UI implies.
 ⚠ Reuse the existing `input_boolean.reef_spectrum_applying` guard pattern — **HA context cannot
 distinguish a script's writes from a hand edit** (§12), so any new writer of set points needs the
 same flag or `automation.reef_spectrum_detect_custom` will fire on it.
+🔑 **Scoped down, costed and re-gated in §17.5–§17.6 (6 Sep 2026)**, which also records the flash-write
+trade explicitly and two regressions the naive version introduces — a schedule-mode mode-flap, and an
+`off:` path that leaves `master_on` set. **Read §17 before implementing this.**
 
 **Option 2 — surface the disagreement. ✅ shipped in v0.2.3** as
 `binary_sensor.*_stored_config_differs` plus the two roll-ups (§13.3, §13.7). Keep it even after
@@ -947,11 +986,222 @@ the trap rather than fixing it, which is why option 1 is still open.
 
 ---
 
+## 17. Preset apply latency in manual mode (6 Sep 2026)
+
+*Handed over from the wider build's own record and folded in here **with corrections**. Four of its
+claims are
+amended below and marked ⚠ corrected; two problems it does not raise are added as §17.6 and the
+fourth bullet of §17.5.*
+
+> **Confidence, because it is uneven.**
+> - The **symptom** is observed on hardware — Kenny, three fixtures, manual mode, 6 Sep.
+> - The **mechanism** is read from `aipai_a8` v0.2.3 source (`manifest.json:14`), cited by
+>   `file:line`. **None of the timings were measured**, and the source citations were not
+>   re-verified when this was folded in — no folder was connected to that session.
+> - The **proposed change** has not been written or run.
+
+### 17.1 The symptom
+
+Tapping a spectrum preset on `/reef-command/lighting` takes seconds and visibly steps through the
+three fixtures, "usually doing two passes before the change was completed." Reported 6 Sep, manual
+mode, schedule toggle off, three fixtures on one 2.4 GHz radio. Not timed with a stopwatch.
+
+It is not a fault. It is `WRITE_SPACING` doing its job — but roughly half the traffic is avoidable,
+and the avoidable half cannot be removed from the Home Assistant side.
+
+### 17.2 Where the requests go
+
+**A channel write is one HTTP request.** `light.turn_on` on a channel entity →
+`A8ChannelLight.async_turn_on` (`light.py`) → `coordinator.set_channel()` (`coordinator.py:166`) →
+sets `self.setpoint[key]` → `push_channel()` (`:140`) → `client.set_channel_pct()` (`api.py:444`).
+`script.reef_spectrum_apply` runs a `repeat.for_each` over the eight channels, sequentially — so a
+preset is **eight requests per fixture**, the same 24-writes-across-three-fixtures shape already
+recorded in §12.3.
+
+**A master write is eight more, deliberately paced.** `set_master()` (`coordinator.py:179`) →
+`push_all()` (`:152`) → `client.set_channels_pct()` (`api.py:447`), which loops every channel with
+`await asyncio.sleep(WRITE_SPACING)` between them; `WRITE_SPACING = 0.15` (`const.py:27`).
+
+🔑 **That is the second pass**, and it is inherent to moving the master: `effective = setpoint ×
+master_pct` (`coordinator.py:92`), so every channel's wire value changes and all eight must be
+re-sent. The AquaPi `100% White` preset gained a master write on 6 Sep, which is what put a second
+pass on that particular preset. Presets that leave the master alone pay only the first eight.
+
+| Path, per fixture | Requests | Pacing |
+|---|---|---|
+| Preset spectrum, manual mode | 8 | none within a fixture; `DEVICE_SPACING` does **not** apply — this is `light.turn_on`, not `_apply_each` |
+| …plus a master, manual mode | 8 more | `WRITE_SPACING = 0.15 s` between channels |
+| Either, schedule mode | 0 | live sets suppressed (§13.3) |
+| Proposed §17.5 path | **3** — `read=config`, `save=`, `clock=` | `DEVICE_SPACING = 1.0 s` between fixtures |
+
+⚠ **Corrected.** The source document costs the proposed path at "two requests per fixture, unpaced."
+It is **three**: §11 records that a new timezone only takes effect on the next `clock=`, so the
+integration always sends `clock=<epoch>` after a save. And it is **paced** — `_apply_each` holds
+`DEVICE_SPACING = 1.0 s` between fixtures (§13.3), so three fixtures have a ~2 s floor regardless of
+link speed. Roughly 9 requests against 24 or 48; a large win, not the instant one the table implied.
+
+### 17.3 The pacing is protection, not overhead
+
+`set_channels_pct`'s docstring says it outright: *"a burst of back-to-back requests has been seen to
+reboot a fixture (which then comes up at its stored 50 % levels)."* Reproduced twice on 09/03 (§12.3).
+
+⛔ **So "just parallelise the eight writes" is the documented way to break a light.** Any latency fix
+must reduce the *number* of requests and never the spacing between them.
+
+⚠ **Open question, raised by this analysis and not answered.** HA core fans a multi-entity service
+call out concurrently, and `script.reef_spectrum_apply` targets all three fixtures within each
+channel step. If that is what actually happens, a preset tap is eight rounds of *three simultaneous*
+requests — precisely the pattern §13.3 names as "behind both the timeouts and the burst reboot", on
+the one path (`light.turn_on` → `push_channel`) that `DEVICE_SPACING` does not cover. Kenny's
+observation that the fixtures walk one at a time argues against it. **Settle this before designing on
+top of it**: it decides whether the preset script is already violating the one-fixture-at-a-time rule
+on every tap, which would make it a correctness bug and not a latency one.
+
+### 17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in
+
+From source (`coordinator.py:240`):
+
+```python
+async def save_manual(self, levels: dict[str, int] | None = None) -> None:
+    if levels is None:
+        levels = {k: self.effective_pct(k) for k in self.keys}
+    lv = [int(levels.get(k, 0)) for k in self.keys]
+    await self._save(mode=0, levels_pct=lv)
+```
+
+`save_manual(levels)` writes the **fixture** and nothing else. It never touches `self.setpoint`
+(`:76`), `self.master_pct` (`:82`) or `master_on`, and it does not call `async_update_listeners()`.
+
+Routing the preset path through `aipai_a8.set_manual` as it stands — the obvious one-call fix — would
+therefore:
+
+1. move the fixtures correctly and persist them; **but**
+2. leave HA's eight channel sliders showing the **old** spectrum; and
+3. turn `binary_sensor.*_stored_config_differs` and `binary_sensor.reef_lights_unsaved` **on** — a
+   true reading of a real disagreement, with **HA as the wrong side**.
+
+That third point is the sharp one: v0.2.3's option-2 sensors would correctly report a fault the fix
+itself created. It would look exactly like the failure mode they were built to catch.
+
+⚠ **Also worth pinning down.** `save_manual()` **with no `levels`** saves `effective_pct` — set point
+× master, not the set points. That is what makes `script.reef_lights_save_to_lights` (§13.7) behave
+the way it does, and §14 never said so.
+
+⚠ **Corrected scope.** The source document presents this as answering §14.6 test C. It does not —
+test C is a firmware question and this is an HA-model one. What it kills is the *inference attached
+to* test C ("if it does, option 1 is a small change"). §14.6 C has been rewritten accordingly, and
+its firmware half narrowed to the non-zero case.
+
+### 17.5 The proposed change, and what it would cost
+
+§14.7 option 1 **scoped to one service** — not the debounced-slider version, which is a bigger job
+and can follow. Roughly ten lines, in `_svc_set_manual` (`__init__.py:149`) and `save_manual`
+(`coordinator.py:240`).
+
+**Service surface.** Add an optional `master` alongside `levels` and `off`:
+
+- `levels` — as today, but reinterpreted as **set points**, not stored levels
+- `master` — optional; when given, sets `master_pct` and `master_on`
+- `off` — unchanged
+
+**Behaviour** when `levels` and/or `master` are supplied:
+
+1. Write `coordinator.setpoint` from `levels`, and `master_pct` / `master_on` from `master`.
+   Maintain `last_nonzero` the way `set_channel` (`:166`) does, or channel-on from the UI resumes to
+   a stale value.
+2. `_save(mode=0, levels_pct=[effective_pct(k) for k in keys])` — one `read=config`, one `save=`,
+   one `clock=`.
+3. `async_update_listeners()`.
+
+**Result:** the fixture is written **and persisted**, HA's model matches, the sliders are right, and
+`*_stored_config_differs` correctly reads clean.
+
+Things that will bite:
+
+- ⚠ **The guard flag.** Any new writer of set points must run inside
+  `input_boolean.reef_spectrum_applying` or `automation.reef_spectrum_detect_custom` fires and flips
+  the preset to Custom (§12.2). The AquaPi-side script already holds that flag across the whole run,
+  so a service-level change is covered — a hand call from Developer Tools is not.
+- ⚠ **`levels` changes meaning**, from stored (effective) levels to set points. Identical whenever
+  the master is 100, different otherwise. That is a **breaking change to a service published through
+  HACS** — either accept it with a version note, or add `setpoints` as a new field and leave `levels`
+  alone. The second is uglier and safer.
+- ⚠ **`off: true` must keep working unchanged.** It synthesises all-zero levels, is used by
+  `automation.reef_lights_schedule_off`, and parks the fixture dark. Do not let a `master` default of
+  0 or 100 leak into that path.
+- ⚠ **…and `off` then has to clear the master itself.** *Not in the source document.* Once
+  `set_manual` owns HA's model, an `off: true` that leaves `master_on` set reintroduces §14.4.1 in
+  mirror image — fixture saved dark, HA master reading on. Today the schedule-off automation's
+  ordering (masters off, *then* `set_manual off` — §11.2, §14.4) is what keeps the two agreeing; after
+  this change `set_manual` must clear the master itself, or two writers disagree about the same state.
+- **Flash writes.** A preset tap becomes one flash write per fixture instead of none. Presets are
+  tapped a handful of times a day, and the alternative is levels that silently decay at the next
+  re-apply, so this is the right trade — but flash endurance is what killed design 2, and §14.7 should
+  say so out loud rather than leaving it implied.
+- **`_save` reads before it writes** (`coordinator.py:192`), preserving fan thresholds and timers, and
+  the clock follows it. Three requests, per §17.2.
+
+### 17.6 ⚠ The regression the proposal does not address
+
+`script.reef_spectrum_apply` "writes the 8 ratios to all three lights, records the preset, **re-saves
+the schedule if it is on**" (§12.1). In schedule mode today the ratio writes cost nothing on the wire
+(§13.3), and the curve is written separately by `set_schedule` at mode 1.
+
+Route those ratio writes through `set_manual` and every preset tap issues `_save(mode=0, …)` —
+dropping the fixture out of schedule mode into manual, then immediately re-saving it to mode 1. Two
+flash writes, a visible mode flap, and if the conditional re-save ever fails to fire, the tank
+silently leaves its photoperiod. §13.1 is the precedent for a save that did not land being invisible.
+
+🔻 **So the preset path must branch on mode rather than route everything through `set_manual`.** That
+is a design question, not a detail, and it is unanswered. **This, not §14.6 test C, is what now gates
+§14.7 option 1.**
+
+### 17.7 What shipped on the AquaPi side, so it is not duplicated
+
+The wait is **surfaced, not removed**: an "Applying preset…" spinner card at the top of Spectrum
+Presets on `/reef-command/lighting`, with native `visibility:` on
+`input_boolean.reef_spectrum_applying` — the guard flag is already held for exactly the duration of
+the write, with `automation.reef_spectrum_clear_stuck_applying_flag` as its five-minute backstop
+(§12.1).
+
+⚠ The card carries **no `entity:`**, on purpose: a `custom:mushroom-template-card` bound to an entity
+toggles it from the icon hit-area regardless of its configured actions, and the entity here would be
+the guard flag itself.
+
+That card stays useful after any fix lands — nine requests and a 2 s device-spacing floor is fast,
+not instant.
+
+### 17.8 What is still unmeasured
+
+1. **Wall time of a preset apply**, manual mode, three fixtures — today, and after. A stopwatch is
+   enough; the claim is 24 or 48 requests against ~9.
+2. **Per-request round-trip time to one fixture** over the 2.4 GHz link. This is the constant that
+   decides whether the fix is a nice-to-have or a transformation.
+3. **The concurrency question in §17.3** — round-by-round or fixture-by-fixture. Cheapest of the
+   three to answer and the only one that could turn this into a correctness bug.
+4. **§14.6 test A is still open and still the important one.** Unaffected by any of this.
+5. **§14.6 test B, `preview=`.** Now *more* interesting: one request for all channels would give
+   `push_all` a single-request implementation and fix the master path for **live** sets too — the half
+   §17.5 does not touch. Still untested; Light 3 first.
+
+### 17.9 Release mechanics
+
+Anything built from §17.5 is a code change in the **public** repo. HACS reads Releases, not tags: bump
+`manifest.json`, push, then cut a GitHub Release; tag **after** the push succeeds (§13.6).
+
+⚠ The source document is a master-side file and is correctly not committed to
+`A8-Pro-II-Control/`. **Its content in this section is a different matter** — it will reach the public
+copy through `tools/redact.py` like everything else here, so any new identifier introduced above needs
+a rule in `redaction-rules.json` or the script will refuse to write.
+
+---
+
 ## 16. Revision history — superseded claims
 
 *Added 5 Sep 2026 when the doc layer was restructured. Numbered §16 because §15 is retired and never
 reused. Corrections go here rather than as inline strikethroughs, so the body above reads as current
-state and every read does not cost double.*
+state and every read does not cost double. §17 was appended after it on 6 Sep and placed **before**
+it in the file so this stays the trailing appendix — a reorder, never a renumber.*
 
 | # | What was believed | What corrected it | When |
 |---|---|---|---|
@@ -963,3 +1213,4 @@ state and every read does not cost double.*
 | 16.6 | Peak intensity and the master both shape the output | Peak governs schedule mode only; the master governs manual mode only. They never both apply. | §14.1 — 4 Sep 2026 |
 | 16.7 | A commit-message rule in a project document was enough to keep assistant attribution out | It reached two commits anyway, including the root commit. The rule needs a `commit-msg` hook per clone; hooks do not travel with a clone. | §13.8 — 4 Sep 2026 |
 | 16.8 | §15 is the single consolidated "current state and open items" section | Live status inside the permanent record drifts and gets copied. Moved to a private status document, rewritten each session. §15 retired, not renumbered. | 5 Sep 2026 |
+| 16.9 | §14.6 test C's inference — that if a save-backed manual write survives, §14.7 option 1 is "a small change", i.e. `aipai_a8.set_manual` is a drop-in for the preset path | `save_manual` writes the fixture only. It never moves `setpoint`, `master_pct` or `master_on` and never calls `async_update_listeners()`, so routing presets through it would leave HA's sliders stale and trip the mismatch sensors on a fault it created itself. Read from source; **not verified on hardware**. | §17.4 — 6 Sep 2026 |
