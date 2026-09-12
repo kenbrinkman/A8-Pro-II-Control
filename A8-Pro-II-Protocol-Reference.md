@@ -25,6 +25,7 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 | §14 | Master vs Peak vs Schedule (4 Sep, **earlier** — §13 is its sequel). Out of chronological order so §13's published numbering stays put. |
 | ~~§15~~ | Retired 5 Sep 2026. Current state, open items and standing rules moved to a private status document that is rewritten rather than appended. Nothing is renumbered; §15 is simply not reused. |
 | §17 | Preset apply latency (6 Sep). Placed **before** §16 so the revision history stays the trailing appendix — a reorder, not a renumber. |
+| §18 | The 30-second stall (12 Sep). Firewalled fixtures blocked ~15 s in every 30 on cloud timeouts; fixed with local NTP/MQTT sinks. Also before §16. |
 
 ---
 
@@ -34,68 +35,75 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 > 🔑 **Do not read this file whole.** Find the section here, then read only its
 > line range. Numbers drift — confirm with `grep -n "^### 13.3" <file>`.
 
-- **§0 Executive summary** — L104
-- **§1 Channel model** — L126
-  - §1.1 Scaling — L151
-- **§2 Command grammar** — L163
-  - §2.1 Live channel set — L167
-  - §2.2 Other commands found in the app — L177
-- **§3 `read=config` response format** — L197
-- **§4 `save=` blob format** — L227
-- **§5 Three routes to Home Assistant** — L251
-  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L256
-  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L270
-  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L289
-  - §5.4 Topic reference — L304
-- **§6 Hardware test plan — protocol discovery** — L316
-  - §6.1 Does the local HTTP server still exist? — do this first — L321
-  - §6.2 Port sweep — L339
-  - §6.3 Where does the light actually connect? — L348
-  - §6.4 Serial numbers — L361
-- **§7 Security findings — worth acting on regardless** — L368
-- **§8 Artefacts** — L396
-- **§9 Hardware confirmation (3 Sep 2026)** — L417
-- **§10 Home Assistant — the first install (3 Sep 2026)** — L446
-  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L476
-  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L485
-  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L491
-- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L507
-  - §11.1 Integration v0.2.1 — L521
-  - §11.2 Home Assistant objects introduced here — L537
-- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L559
-  - §12.1 Objects — L561
-  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L579
-  - §12.3 Hardware: the burst reboot reproduced — L589
-  - §12.4 The preset set (supersedes the ratio lists in §10) — L596
-  - §12.5 Editable Default, and the native-types gotcha — L618
-  - §12.6 Two dashboard caveats that will look like bugs — L640
-- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L660
-  - §13.1 What happened — L666
-  - §13.2 Two causes, both in the write path — L681
-  - §13.3 Integration v0.2.3 — L699
-  - §13.4 What this does *not* fix — L733
-  - §13.5 Dashboard and wording — L749
-  - §13.7 The dashboard now saves, and says whether it worked — L761
-- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L815
-  - §14.1 The three findings — L822
-  - §14.2 The three controls, precisely — L838
-  - §14.3 The master decays — evidence, 4 Sep 2026 — L856
-  - §14.4 The schedule toggle is asymmetric — L877
-  - §14.5 What is wrong, ranked — L910
-  - §14.6 Tests to run on hardware (in order) — L920
-  - §14.7 Proposed fixes (decide after tests A and C) — L950
-  - §14.8 Standing facts — L974
-- **§17 Preset apply latency in manual mode (6 Sep 2026)** — L989
-  - §17.1 The symptom — L1003
-  - §17.2 Where the requests go — L1012
-  - §17.3 The pacing is protection, not overhead — L1043
-  - §17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in — L1060
-  - §17.5 The proposed change, and what it would cost — L1095
-  - §17.6 ⚠ The regression the proposal does not address — L1144
-  - §17.7 What shipped on the AquaPi side, so it is not duplicated — L1159
-  - §17.8 What is still unmeasured — L1174
-  - §17.9 Release mechanics — L1187
-- **§16 Revision history — superseded claims** — L1199
+- **§0 Executive summary** — L112
+- **§1 Channel model** — L134
+  - §1.1 Scaling — L159
+- **§2 Command grammar** — L171
+  - §2.1 Live channel set — L175
+  - §2.2 Other commands found in the app — L185
+- **§3 `read=config` response format** — L205
+- **§4 `save=` blob format** — L235
+- **§5 Three routes to Home Assistant** — L259
+  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L264
+  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L278
+  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L297
+  - §5.4 Topic reference — L312
+- **§6 Hardware test plan — protocol discovery** — L324
+  - §6.1 Does the local HTTP server still exist? — do this first — L329
+  - §6.2 Port sweep — L347
+  - §6.3 Where does the light actually connect? — L356
+  - §6.4 Serial numbers — L369
+- **§7 Security findings — worth acting on regardless** — L376
+- **§8 Artefacts** — L404
+- **§9 Hardware confirmation (3 Sep 2026)** — L425
+- **§10 Home Assistant — the first install (3 Sep 2026)** — L454
+  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L484
+  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L493
+  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L499
+- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L515
+  - §11.1 Integration v0.2.1 — L529
+  - §11.2 Home Assistant objects introduced here — L545
+- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L567
+  - §12.1 Objects — L569
+  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L587
+  - §12.3 Hardware: the burst reboot reproduced — L597
+  - §12.4 The preset set (supersedes the ratio lists in §10) — L604
+  - §12.5 Editable Default, and the native-types gotcha — L626
+  - §12.6 Two dashboard caveats that will look like bugs — L648
+- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L668
+  - §13.1 What happened — L674
+  - §13.2 Two causes, both in the write path — L689
+  - §13.3 Integration v0.2.3 — L707
+  - §13.4 What this does *not* fix — L741
+  - §13.5 Dashboard and wording — L757
+  - §13.7 The dashboard now saves, and says whether it worked — L769
+- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L823
+  - §14.1 The three findings — L830
+  - §14.2 The three controls, precisely — L846
+  - §14.3 The master decays — evidence, 4 Sep 2026 — L864
+  - §14.4 The schedule toggle is asymmetric — L885
+  - §14.5 What is wrong, ranked — L918
+  - §14.6 Tests to run on hardware (in order) — L928
+  - §14.7 Proposed fixes (decide after tests A and C) — L958
+  - §14.8 Standing facts — L982
+- **§17 Preset apply latency in manual mode (6 Sep 2026)** — L997
+  - §17.1 The symptom — L1011
+  - §17.2 Where the requests go — L1020
+  - §17.3 The pacing is protection, not overhead — L1051
+  - §17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in — L1068
+  - §17.5 The proposed change, and what it would cost — L1103
+  - §17.6 ⚠ The regression the proposal does not address — L1152
+  - §17.7 What shipped on the AquaPi side, so it is not duplicated — L1167
+  - §17.8 What is still unmeasured — L1182
+  - §17.9 Release mechanics — L1195
+- **§18 The 30-second stall — why the fixtures went deaf after they were firewalled (12 Sep 2026)** — L1207
+  - §18.1 The symptom, measured — L1218
+  - §18.2 The cause, captured on the firewall — L1236
+  - §18.3 The fix, in the order it was applied, with the probe after each step — L1257
+  - §18.4 What the wire gave up on the way — L1284
+  - §18.5 What was ruled out, so it is not re-chased — L1301
+  - §18.6 Regression checklist — L1322
+- **§16 Revision history — superseded claims** — L1338
 
 <!-- /SECTION-INDEX -->
 
@@ -1196,6 +1204,137 @@ a rule in `redaction-rules.json` or the script will refuse to write.
 
 ---
 
+## 18. The 30-second stall — why the fixtures went deaf after they were firewalled (12 Sep 2026)
+
+*Raised as "the lights have been working, but they are extremely slow to respond". Diagnosed from HA
+traces, then from shells on the NAS, inside the HA VM, and on the OPNsense firewall (`<firewall-ip>`), all reached through Chrome. Fixed the same afternoon with two NAT rules, a
+reflection setting and one broker user. Every number below is measured; the only inference left is
+why the firmware blocks, which no longer matters.*
+
+> **Confidence.** Symptom, cause and fix are all on the wire: `curl` timings from the HA VM,
+> `tcpdump` on the firewall's LAN interface, and Mosquitto's own log. The 6 Sep analysis in §17 was
+> right about the request count and wrong about what it was multiplying — see §16.13.
+
+### 18.1 The symptom, measured
+
+From the HA VM's shell (Terminal & SSH add-on), `?sta=getip` against each fixture every 2 s, all
+three in parallel, 25 s cap so stalls resolve instead of timing out, printing anything over 0.3 s:
+
+| Fixture | Stall started | Lasted | Next stall | Lasted |
+|---|---|---|---|---|
+| `<light-ip>` | 15:15:04 | 12.0 s | 15:15:31 | 15.5 s |
+| `<light-ip>` | 15:15:15 | 15.5 s | 15:15:45 | 15.4 s |
+| `<light-ip>` | 15:15:17 | 14.5 s | 15:15:46 | 15.5 s |
+
+Between stalls every request answered in 11–140 ms with ~3 ms connects. Period ~27–30 s, ~13–15 s
+deaf, phase different per fixture and stable across runs minutes apart: a free-running timer inside
+the fixture, not a reaction to our traffic. During a stall TCP still completed the handshake; the
+HTTP response simply never came. Each fixture was therefore unreachable about half the time, and
+v0.2.3's retry budget for a live set (5 s + 0.8 s + 5 s ≈ 11 s, §13.3) was shorter than the stall —
+which is exactly the "one fixture per round double-timed-out" shape in the preset traces (§18.5).
+
+### 18.2 The cause, captured on the firewall
+
+`tcpdump -ni igc1` on OPNsense for 45 s, filtered to what the fixtures *send* other than our HTTP.
+Per fixture, every 30 s, in this order, with the HTTP server blocked throughout:
+
+| Step | Destination | What happened under `block return` | Cost |
+|---|---|---|---|
+| MQTT | `114.55.245.4:1883`, plain MQTT (answers §5.2's open question), client id `A8PRO6-<serial>-DEV`, the app's hardcoded username | 3–4 SYNs on fresh source ports 1–2 s apart, each RST'd | ~6 s |
+| HTTP | `47.104.138.139:80` | 1 SYN, RST'd | ~1 s |
+| NTP | `203.107.6.88:123` UDP | 3 requests **3.25 s apart**; the ICMP unreachable that `block return` sends is ignored and each waits out its timeout | ~10 s |
+
+≈ 15–16 s, matching the stall to the second (`<light-ip>`'s SYN burst begins at :45.9; its stall was
+measured from :46). The firewall's own filter log showed the same three destinations continuously
+since 4 Sep. The rule (`block return in log quick on igc1 inet from <A8_Lights> to
+! (igc1:network)`, §7) was already reject-not-drop, so RSTs were coming back all along; the TCP
+steps cost a paced retry each regardless, and NTP over UDP cost the full timeout. **Two-thirds of the
+stall was NTP.**
+
+Why it began 6 Sep: the fixtures were firewalled on 4 Sep (§7). Before that all three steps
+succeeded in milliseconds and the loop never blocked long enough to notice.
+
+### 18.3 The fix, in the order it was applied, with the probe after each step
+
+All firewall and broker changes were made by Kenny in the OPNsense GUI and on the NAS. The principle:
+**give the firmware what it is asking for, locally, so every step returns in milliseconds.**
+
+| Step | Change | Probe result, worst stall |
+|---|---|---|
+| 0 | baseline | 12–15.5 s |
+| 1 | **Firewall → NAT → Destination NAT**: interface LAN, UDP, source alias `A8_Lights`, destination any port 123, redirect to `<firewall-ip>` port 123 (OPNsense's own `ntpd`, verified listening), *Firewall rule* = **Pass** | **3.7–5.5 s** |
+| 2 | Port alias `MQTT_1883`; Destination NAT: LAN, TCP, source `A8_Lights`, destination any port `MQTT_1883`, redirect to `<nas-ip>` port `MQTT_1883` (the NAS's Mosquitto), Pass | **13–14.5 s — worse.** Same-subnet hairpin: the firewall rewrote the SYN and handed it to the NAS, the NAS replied *directly* to the fixture from `<nas-ip>`, the fixture was expecting `114.55.245.4` and discarded it. State table: every flow stuck `SYN_SENT:CLOSED`. Full connect timeout instead of an instant RST. |
+| 3 | **Firewall → Settings → Advanced**: *Reflection for destination NAT* **and** *Automatic outbound NAT for Reflection*, both on | 4–5.5 s. Handshake completes, 49-byte CONNECT goes out, 4-byte CONNACK comes back and the broker closes: Mosquitto log `Client A8PRO6-<serial>-DEV disconnected, not authorised.` The firmware still paces its three attempts even when each fails instantly. |
+| 4 | On the NAS: `docker exec mosquitto mosquitto_passwd -b /mosquitto/config/passwordfile <user> <password>` (the app's hardcoded pair) then `docker kill -s HUP mosquitto` | Mosquitto: `New client connected from <firewall-ip>:49533 as A8PRO6-<serial>-DEV (p2, c1, k60, u'<user>')` for all three. **90 s, 135 requests, worst 0.38 s.** Kenny: "lightning fast now." |
+
+The NTP sink worked without reflection only because its target is the firewall itself, so the reply
+is un-NATed on the way out. Anything on the LAN needs step 3.
+
+Gotchas that cost time in the OPNsense 26.x GUI: port-forwards are called **Destination NAT** (not
+"Port Forward", and not Source NAT); the port dropdown only accepts well-known names or aliases,
+hence `MQTT_1883`; the form's *Firewall rule* field defaults to **Manual**, which installs the
+translation with **no pass rule**, so the redirected packet still hits the block — it must be
+**Pass**; and the form resets Source Address, Redirect Target IP and *Firewall rule* between rules,
+so every field has to be re-checked on the second one. The OPNsense root shell is csh
+(`2>/dev/null` is "Ambiguous output redirect"; wrap in `sh -c`), and `ssh root@<firewall-ip>` lands
+in the console menu (8 = shell, 0 = logout). Mosquitto is `cmccambridge/mosquitto-unraid` with
+config at `<appdata>/mosquitto/`, `allow_anonymous false`, `password_file`; `mosquitto_passwd`
+warns about the file's owner — cosmetic on that image.
+
+### 18.4 What the wire gave up on the way
+
+- **All three serials**, from the MQTT client ids: `<serial>`, `<serial>` (Light 3, §6.4) and
+  `<serial>`. Which of the other two is Light 1 vs Light 2 is not yet mapped.
+- **Device-side cloud endpoints:** MQTT plain `114.55.245.4:1883`; HTTP `47.104.138.139:80`; NTP
+  `203.107.6.88:123`. The `ws://…:8083` transport of §0/§5.3 is the app's, not the firmware's.
+- The CONNECT is 49 bytes, keepalive 60, clean session, the credentials of §7
+  item 1, confirmed from the device side.
+- **Route B (§5.2) now exists as a side effect.** The fixtures sit connected to the NAS's Mosquitto
+  and will accept `light/<SN>/mob` per §5.3/§5.4. It was built as a *sink*, not a control path;
+  Route A remains the integration's path and B is untested and not needed. The DNS override §5.2
+  proposed was never required — the firmware connects by IP, and a Destination NAT rule catches it
+  wherever it points.
+- ⚠ The app's hardcoded pair is a published credential and now has unrestricted publish on the broker
+  the rest of the build uses. An `acl_file` limiting that user to `light/#`, `dev/#` and `mob/#`
+  closes it; deferred by choice, tracked in a private status document.
+
+### 18.5 What was ruled out, so it is not re-chased
+
+- **The LAN and the 2.4 GHz link.** 0 % loss and 11–140 ms to all three from the NAS (wired) and from
+  inside the HA VM; ping averages of 70–80 ms with ~135 ms peaks are power-save shaped and fine.
+- **The HA host.** HA is a KVM guest on the NAS (`<ha-ip>`, virtio-net on `br0`, 4 vCPU, 8 GB)
+  with the host 99 % idle; no "blocking call" or "took longer than" warnings in the HA log.
+- **Request count (§17.2).** Still true and still worth reducing (§14.6 B), but it multiplied
+  exposure to the stall; it was not the stall. `read=config` is 0.4–0.55 s and the fixture's HTTP
+  server is single-threaded (a `getip` waits behind it); five or more simultaneous connections push
+  the extras into a ~1.2 s SYN retransmit.
+- **§17.3's concurrency question is answered** from the traces: `script.reef_spectrum_apply`
+  targets all three fixtures in one `light.turn_on` per channel, so a preset is eight rounds of
+  three simultaneous requests. It only *looked* like it walked the fixtures one at a time because
+  the stalls serialised it.
+- What the traces showed before the fix, for the record: preset run `2685026b…` at 00:20 took
+  113 s — 45 s queued behind a run tapped 30 s earlier, then clean rounds of 3.3–5.6 s and four
+  rounds of 11.4 s where one fixture timed out both attempts; and a master turn-on for Light 3 at
+  14:49:44 failed at 14:50:01 on the **first** channel of `push_all`, leaving seven channels unsent
+  under an `assumed_state` master reading on. That second one is a latent integration bug (§17.2),
+  no longer triggered every 30 s but still there.
+
+### 18.6 Regression checklist
+
+The probe, from the HA add-on shell or the NAS; success is no line over 0.3 s in 60 s:
+
+```
+probe(){ for i in $(seq 30); do s=$(date +%T); t=$(curl -s -o /dev/null -m 25 -w '%{time_total}' "http://$1/?sta=getip"); echo "$1 $s $t" | awk '$3>0.3'; sleep 2; done; }
+probe <light-ip> & probe <light-ip> & probe <light-ip> & wait
+```
+
+If it regresses, check in this order: Mosquitto log for `not authorised` (password file
+regenerated?); both Destination NAT rules still enabled; both reflection settings still on; `ntpd`
+still listening on `<firewall-ip>:123`. A ~5 s stall means MQTT is failing and NTP is fine; ~15 s
+means NTP is failing too; ~14 s with `SYN_SENT:CLOSED` states means reflection is off.
+
+---
+
 ## 16. Revision history — superseded claims
 
 *Added 5 Sep 2026 when the doc layer was restructured. Numbered §16 because §15 is retired and never
@@ -1214,3 +1353,8 @@ it in the file so this stays the trailing appendix — a reorder, never a renumb
 | 16.7 | A commit-message rule in a project document was enough to keep assistant attribution out | It reached two commits anyway, including the root commit. The rule needs a `commit-msg` hook per clone; hooks do not travel with a clone. | §13.8 — 4 Sep 2026 |
 | 16.8 | §15 is the single consolidated "current state and open items" section | Live status inside the permanent record drifts and gets copied. Moved to a private status document, rewritten each session. §15 retired, not renumbered. | 5 Sep 2026 |
 | 16.9 | §14.6 test C's inference — that if a save-backed manual write survives, §14.7 option 1 is "a small change", i.e. `aipai_a8.set_manual` is a drop-in for the preset path | `save_manual` writes the fixture only. It never moves `setpoint`, `master_pct` or `master_on` and never calls `async_update_listeners()`, so routing presets through it would leave HA's sliders stale and trip the mismatch sensors on a fault it created itself. Read from source; **not verified on hardware**. | §17.4 — 6 Sep 2026 |
+| 16.10 | The device-side MQTT port is unknown — "almost certainly plain 1883 or TLS 8883; a pcap settles it" (§5.2) | Plain **1883**, to `114.55.245.4`, captured on the firewall. Also NTP to `203.107.6.88:123` and HTTP to `47.104.138.139:80`. | §18.2 — 12 Sep 2026 |
+| 16.11 | One serial is known, Light 3 = <serial> (§6.4) | All three, from the MQTT client ids: <serial>, <serial>, <serial>. L1/L2 mapping still open. | §18.4 — 12 Sep 2026 |
+| 16.12 | Route B is moot while Route A holds and the fixtures are firewalled (§6.3, §14.8) | Route B was built anyway, as a *sink*: the fixtures now sit connected to the local broker, which is what stopped the stall. Still not the control path. The DNS override was never needed — Destination NAT catches the by-IP connect. | §18.3, §18.4 — 12 Sep 2026 |
+| 16.13 | Preset slowness "is not a fault. It is `WRITE_SPACING` doing its job" (§17.1); the fixtures are simply slow per request | The fixtures answer in ~15 ms when awake and were **deaf ~15 s in every 30** — a blocking cloud-contact cycle the 4 Sep firewall turned into timeouts. §17's request-count analysis stands as a multiplier of exposure, not as the cause. | §18.1, §18.2 — 12 Sep 2026 |
+| 16.14 | The §13.3 retry budget (5 s + 0.8 s + 5 s) covers a stalled fixture | It was shorter than the ~15 s stall, so a double timeout was the common case, not the rare one. Moot after §18.3, but the number is worth knowing if a stall ever returns. | §18.1 — 12 Sep 2026 |

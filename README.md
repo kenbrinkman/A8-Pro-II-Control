@@ -236,6 +236,17 @@ These are properties of the product, worth acting on regardless of the integrati
 **Recommendation:** put the fixtures on an IoT VLAN and firewall them from the internet. Routes A
 and B both remove any need for outbound access.
 
+**⚠ But firewall them properly, or Route A gets slow.** Every ~30 s the firmware tries, in order,
+MQTT to the vendor broker (plain `1883`), an HTTP call to the vendor backend, and three NTP requests
+to a public server — from its main loop, so the local HTTP server is deaf until the sequence ends.
+Against a firewall that drops or rejects those packets the sequence takes ~15 s (the NTP timeouts
+are two-thirds of it), so each fixture ignores port 80 for **half of every 30 s** and every HA write
+has a coin-flip chance of timing out. The fix is to *satisfy* the requests locally instead of
+blocking them: a destination-NAT rule sending the fixtures' UDP 123 to your own NTP server, and
+another sending TCP 1883 to a local Mosquitto that accepts the app's hardcoded credentials (enable
+NAT reflection if the broker is on the same subnet). With both in place the fixtures answer in
+~15 ms, continuously. Measured and written up in the protocol reference, §18.
+
 ---
 
 ## 8. Hardware confirmation — what the light actually does
