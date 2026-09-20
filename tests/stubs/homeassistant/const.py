@@ -1,5 +1,5 @@
 class Platform:
-    LIGHT = "light"; SENSOR = "sensor"; BINARY_SENSOR = "binary_sensor"; BUTTON = "button"
+    LIGHT = "light"; NUMBER = "number"; SENSOR = "sensor"; BINARY_SENSOR = "binary_sensor"; BUTTON = "button"
 class EntityCategory:
     DIAGNOSTIC = "diagnostic"
 class UnitOfTemperature:

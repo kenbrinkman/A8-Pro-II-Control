@@ -27,6 +27,11 @@
         "name": "Channel"
       }
     },
+    "number": {
+      "master_level": {
+        "name": "Master level"
+      }
+    },
     "sensor": {
       "temperature": {
         "name": "Temperature"

@@ -11,6 +11,8 @@ One **device** per fixture, added in the UI by IP address:
 |---|---|
 | `light.<name>_master` | Whole-fixture on/off and a proportional dimmer — scales every channel, like the app's intensity slider |
 | `light.<name>_white` … `_warm_white` | One dimmer per LED channel (8 on A8 Pro/SE, 6 on older models; B models get Blue 1/2/3 etc.) |
+| `number.<name>_master_level` | The master intensity as a plain 0–100 % number (`mode: box`: a text field with a spinner, not a slider — for touch panels). 0 = master off; the same set point as `light.<name>_master` |
+| `number.<name>_white_level` … `_warm_white_level` | One 0–100 % number per LED channel, the same set point as the channel light. Edit either; both move, and schedule mode suppresses the live send for both |
 | `sensor.<name>_temperature` | Heatsink temperature, polled every 60 s |
 | `sensor.<name>_mode` | `manual` / `schedule` — which one the fixture is running (see services below) |
 | `sensor.<name>_device_clock`, `_device_timezone` | Diagnostic — the fixture's own clock (factory timezone is UTC+8) |
