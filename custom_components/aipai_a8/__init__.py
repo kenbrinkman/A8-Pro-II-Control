@@ -170,6 +170,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: A8ConfigEntry) -> bool:
     except A8Error as err:
         raise ConfigEntryNotReady(f"{entry.data[CONF_HOST]}: {err}") from err
 
+    # The entry is keyed on the serial it was added with. If this address now
+    # answers with a different one, DHCP has handed it to another fixture, and
+    # carrying on would drive that fixture under this one's name.
+    live = serial or initial.serial
+    host = entry.data[CONF_HOST]
+    if live and entry.unique_id and entry.unique_id != host and str(live) != entry.unique_id:
+        raise ConfigEntryNotReady(
+            f"{host} now answers as serial {live}, but this light is {entry.unique_id}. "
+            "Its IP address has probably changed: add the light again at its new address "
+            "(the existing entry is updated, nothing is duplicated) and give it a DHCP reservation."
+        )
+
     serial = serial or initial.serial or entry.unique_id or entry.data[CONF_HOST]
     coordinator = A8Coordinator(hass, entry, client, initial, str(serial))
     entry.runtime_data = coordinator

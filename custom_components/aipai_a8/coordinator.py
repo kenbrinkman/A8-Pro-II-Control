@@ -189,6 +189,14 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
         offset = dt_util.now().utcoffset()
         return tz_string(offset.total_seconds() if offset else 0)
 
+    def _not_this_fixture(self, cfg: A8Config) -> str | None:
+        """Why a parsed reply cannot be this fixture's config, or None if it can."""
+        if cfg.channels != self.channels:
+            return f"{cfg.channels} channels, expected {self.channels}"
+        if cfg.serial and self.serial and cfg.serial != self.serial:
+            return f"serial {cfg.serial}, expected {self.serial}"
+        return None
+
     async def _save(self, **overrides) -> None:
         """Rebuild the stored config from a fresh read=config, apply overrides, save.
 
@@ -216,6 +224,23 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
                 err,
             )
             cfg = self.data
+        else:
+            # The poll refuses a reply that is not this fixture's (wrong serial)
+            # or not its shape (a reply one field short parses as a 6-channel
+            # light). This read feeds a flash write, so hold it to the same bar
+            # and fall back to the last good poll the same way.
+            problem = self._not_this_fixture(cfg)
+            if problem and self.data is not None:
+                _LOGGER.warning(
+                    "%s: read before save was not usable (%s); saving from the last poll instead",
+                    self.client.host,
+                    problem,
+                )
+                cfg = self.data
+            elif problem:
+                raise UpdateFailed(
+                    f"{self.client.host}: read before save was not usable and no cached config: {problem}"
+                )
         overrides.setdefault("timezone", self._local_tz())
         blob = blob_from_config(cfg, **overrides)
         try:
@@ -269,10 +294,10 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
 
         # A reply that parses but carries the wrong serial is a misaligned or
         # half-written answer, not this fixture. Keep the last good data.
-        if cfg.serial and self.serial and cfg.serial != self.serial:
+        problem = self._not_this_fixture(cfg)
+        if problem:
             _LOGGER.debug(
-                "%s: config reply has serial %s, expected %s; keeping last data",
-                self.client.host, cfg.serial, self.serial,
+                "%s: config reply has %s; keeping last data", self.client.host, problem
             )
             return self.data
 

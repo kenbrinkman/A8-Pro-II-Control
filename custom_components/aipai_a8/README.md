@@ -1,6 +1,9 @@
 # AIPAI A8 Reef Light — Home Assistant integration
 
-**Status: installed and working on Home Assistant 2026.9 with an A8 Pro II (`A8PRO6`).**
+**Status: installed and working on Home Assistant 2026.9 with an A8 Pro II (`A8PRO6`).** Other
+models share the vendor app and are expected to work but are unverified: before installing, open
+`http://<light-ip>/?read=config` in a browser — a long `|`-separated line means the light speaks
+this protocol.
 
 Local control of AIPAI / A+ Intelligent Control **A8** reef lights (A8 Pro II, A8 SE, A8 S, A8 X, A8 HP
 and the A7 series) over their built-in HTTP server. No cloud, no vendor account, no YAML.
@@ -55,6 +58,16 @@ mounting spot.
 Then **Settings → Devices & services → Add integration → "AIPAI A8 Reef Light"**, enter the light's IP.
 Give the light a DHCP reservation in your router first so the IP doesn't change.
 
+**If the IP does change:** add the light again at its new address. The integration recognises the
+serial and updates the existing entry — nothing is duplicated and no entity is renamed. If the old
+address has been handed to a *different* A8, the entry refuses to load and says so, rather than
+driving the wrong light (v0.3.1).
+
+**Firewalling the lights:** they work with internet access left alone. If you block them, do it by
+answering their NTP and MQTT requests locally rather than dropping them, or each fixture goes deaf
+to local commands for about 15 s of every 30 s — see *Security findings* in the
+[repository README](../../README.md).
+
 ## How it behaves
 
 - **Assumed state.** The fixture cannot report its live output — `read=config` returns the *stored*
@@ -80,9 +93,10 @@ Give the light a DHCP reservation in your router first so the IP doesn't change.
   string or a zeroed temperature field. A reply with fewer than 25 fields is rejected outright (parsing
   it would shift every later field), a heatsink reading outside 1–120 °C is discarded and the previous
   value held, and a reply carrying a different serial is ignored. In every case the last good data
-  stands until the next poll (v0.2.1).
+  stands until the next poll (v0.2.1). The read that precedes a save is checked the same way, and
+  a save falls back to the last good poll rather than writing a bad reply back to flash (v0.3.1).
 
-## Services (v0.2.0)
+## Services
 
 - **`aipai_a8.set_schedule`** — `sunrise`, `full_day`, `sunset`, `night`, `peak`, optional
   `ratios` (per-channel % of the master curve; default = HA's current channel set points). Computes

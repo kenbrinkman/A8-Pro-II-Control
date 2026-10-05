@@ -17,7 +17,7 @@ No pytest, no network, no Home Assistant install. Python 3.11+ and nothing else.
 | File | Covers |
 |---|---|
 | `test_retry.py` | `A8Client._get`: retry on a stalled request, the longer `read=config` / `save=` timeout, byte-identical retries, error messages that name the failure instead of ending in a colon |
-| `test_service.py` | `_apply_each` (one failing fixture must not cancel the others), `_save` falling back to the last good poll, and the stored-vs-believed mismatch comparison |
+| `test_service.py` | `_apply_each` (one failing fixture must not cancel the others), `_save` falling back to the last good poll (on a stalled read, and on a read that is not this fixture's), setup refusing an address that now answers with another serial, and the stored-vs-believed mismatch comparison |
 | `test_push.py` | Live sets suppressed in schedule mode, still sent in manual mode |
 
 The point of `test_service.py` is the 4 Sep 2026 shape specifically: light 1 fails, lights 2 and 3

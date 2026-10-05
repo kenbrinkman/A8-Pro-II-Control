@@ -97,6 +97,45 @@ async def main():
         check("no cached config refuses the save", "no cached config" in str(e))
         check("nothing was written without a config", not any("save=" in u for u, _ in s.calls))
 
+    # ---- the read-before-save is held to the poll's standard -------------
+    # A full-length reply from another fixture (different serial, different fan
+    # thresholds) must not be written back to this one's flash.
+    foreign = CONFIG.replace("|65|50|75|", "|20|10|40|", 1).replace("1234567", "7654321")
+    co, s = make([foreign, "true", "A+"])
+    await co.save_manual({k: 0 for k in co.keys})
+    saved = [u for u, _ in s.calls if "save=" in u]
+    check("a wrong-serial read is not saved back", "x20x10x40x" not in saved[0])
+    check("the cached config is saved instead", "?save=onx0x65x50x75x" in saved[0])
+
+    # A reply one field short parses as a 6-channel light; that must fall back
+    # to the cache as a stalled read does, not die on a ValueError.
+    co, s = make(["|".join(CONFIG.split("|")[:28]), "true", "A+"])
+    await co.save_schedule({k: [5] * 24 for k in co.keys})
+    saved = [u for u, _ in s.calls if "save=" in u]
+    check("a truncated read falls back to the cache", len(saved) == 1 and "?save=onx1x65x50x75x" in saved[0])
+
+    co, s = make([foreign])
+    co.data = None
+    try:
+        await co.save_manual({k: 0 for k in co.keys})
+        check("a bad read with no cache refuses the save", False)
+    except UpdateFailed as e:
+        check("a bad read with no cache refuses the save", "no cached config" in str(e))
+        check("nothing was written from a foreign reply", not any("save=" in u for u, _ in s.calls))
+
+    # ---- setup refuses an address that now belongs to another fixture -----
+    from homeassistant.exceptions import ConfigEntryNotReady
+    class Entry:
+        def __init__(self, unique_id): self.unique_id = unique_id; self.data = {"host": "192.168.1.71"}
+    pkg.async_get_clientsession = lambda hass: fake_aiohttp.ClientSession(["192.168.1.71,1234567,false", CONFIG])
+    try:
+        await pkg.async_setup_entry(None, Entry("7654321"))
+        check("setup refuses a changed serial", False)
+    except ConfigEntryNotReady as e:
+        check("setup refuses a changed serial", "1234567" in str(e) and "7654321" in str(e))
+    except Exception as e:
+        check(f"setup refuses a changed serial (got {type(e).__name__}: {e})", False)
+
     # ---- mismatch -------------------------------------------------------
     co, _ = make(["true"])
     co.master_on = True; co.master_pct = 100
