@@ -26,6 +26,7 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 | ~~§15~~ | Retired 5 Sep 2026. Current state, open items and standing rules moved to a private status document that is rewritten rather than appended. Nothing is renumbered; §15 is simply not reused. |
 | §17 | Preset apply latency (6 Sep). Placed **before** §16 so the revision history stays the trailing appendix — a reorder, not a renumber. |
 | §18 | The 30-second stall (12 Sep). Firewalled fixtures blocked ~15 s in every 30 on cloud timeouts; fixed with local NTP/MQTT sinks. Also before §16. |
+| §19 | Live audit of Home Assistant against these docs (5 Oct). Integration v0.3.0/v0.3.1, the moonlight tail, and every documented HA detail that had moved. Also before §16. |
 
 ---
 
@@ -35,75 +36,80 @@ Public repo: https://github.com/kenbrinkman/A8-Pro-II-Control
 > 🔑 **Do not read this file whole.** Find the section here, then read only its
 > line range. Numbers drift — confirm with `grep -n "^### 13.3" <file>`.
 
-- **§0 Executive summary** — L112
-- **§1 Channel model** — L134
-  - §1.1 Scaling — L159
-- **§2 Command grammar** — L171
-  - §2.1 Live channel set — L175
-  - §2.2 Other commands found in the app — L185
-- **§3 `read=config` response format** — L205
-- **§4 `save=` blob format** — L235
-- **§5 Three routes to Home Assistant** — L259
-  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L264
-  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L278
-  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L297
-  - §5.4 Topic reference — L312
-- **§6 Hardware test plan — protocol discovery** — L324
-  - §6.1 Does the local HTTP server still exist? — do this first — L329
-  - §6.2 Port sweep — L347
-  - §6.3 Where does the light actually connect? — L356
-  - §6.4 Serial numbers — L369
-- **§7 Security findings — worth acting on regardless** — L376
-- **§8 Artefacts** — L404
-- **§9 Hardware confirmation (3 Sep 2026)** — L425
-- **§10 Home Assistant — the first install (3 Sep 2026)** — L454
-  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L484
-  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L493
-  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L499
-- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L515
-  - §11.1 Integration v0.2.1 — L529
-  - §11.2 Home Assistant objects introduced here — L545
-- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L567
-  - §12.1 Objects — L569
-  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L587
-  - §12.3 Hardware: the burst reboot reproduced — L597
-  - §12.4 The preset set (supersedes the ratio lists in §10) — L604
-  - §12.5 Editable Default, and the native-types gotcha — L626
-  - §12.6 Two dashboard caveats that will look like bugs — L648
-- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L668
-  - §13.1 What happened — L674
-  - §13.2 Two causes, both in the write path — L689
-  - §13.3 Integration v0.2.3 — L707
-  - §13.4 What this does *not* fix — L741
-  - §13.5 Dashboard and wording — L757
-  - §13.7 The dashboard now saves, and says whether it worked — L769
-- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L823
-  - §14.1 The three findings — L830
-  - §14.2 The three controls, precisely — L846
-  - §14.3 The master decays — evidence, 4 Sep 2026 — L864
-  - §14.4 The schedule toggle is asymmetric — L885
-  - §14.5 What is wrong, ranked — L918
-  - §14.6 Tests to run on hardware (in order) — L928
-  - §14.7 Proposed fixes (decide after tests A and C) — L958
-  - §14.8 Standing facts — L982
-- **§17 Preset apply latency in manual mode (6 Sep 2026)** — L997
-  - §17.1 The symptom — L1011
-  - §17.2 Where the requests go — L1020
-  - §17.3 The pacing is protection, not overhead — L1051
-  - §17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in — L1068
-  - §17.5 The proposed change, and what it would cost — L1103
-  - §17.6 ⚠ The regression the proposal does not address — L1152
-  - §17.7 What shipped on the AquaPi side, so it is not duplicated — L1167
-  - §17.8 What is still unmeasured — L1182
-  - §17.9 Release mechanics — L1195
-- **§18 The 30-second stall — why the fixtures went deaf after they were firewalled (12 Sep 2026)** — L1207
-  - §18.1 The symptom, measured — L1218
-  - §18.2 The cause, captured on the firewall — L1236
-  - §18.3 The fix, in the order it was applied, with the probe after each step — L1257
-  - §18.4 What the wire gave up on the way — L1284
-  - §18.5 What was ruled out, so it is not re-chased — L1301
-  - §18.6 Regression checklist — L1322
-- **§16 Revision history — superseded claims** — L1338
+- **§0 Executive summary** — L118
+- **§1 Channel model** — L140
+  - §1.1 Scaling — L165
+- **§2 Command grammar** — L177
+  - §2.1 Live channel set — L181
+  - §2.2 Other commands found in the app — L191
+- **§3 `read=config` response format** — L211
+- **§4 `save=` blob format** — L241
+- **§5 Three routes to Home Assistant** — L265
+  - §5.1 Route A — local HTTP (no cloud at all) ★ chosen — L270
+  - §5.2 Route B — DNS redirect to local Mosquitto ★★ fallback if A ever closes — L284
+  - §5.3 Route C — vendor cloud broker ✓ works, but cloud-dependent — L303
+  - §5.4 Topic reference — L318
+- **§6 Hardware test plan — protocol discovery** — L330
+  - §6.1 Does the local HTTP server still exist? — do this first — L335
+  - §6.2 Port sweep — L353
+  - §6.3 Where does the light actually connect? — L362
+  - §6.4 Serial numbers — L375
+- **§7 Security findings — worth acting on regardless** — L382
+- **§8 Artefacts** — L410
+- **§9 Hardware confirmation (3 Sep 2026)** — L431
+- **§10 Home Assistant — the first install (3 Sep 2026)** — L460
+  - §10.1 Reef Command → Lighting tab (`/reef-command/lighting`) — L490
+  - §10.2 Automation `automation.reef_lights_photoperiod` (v0.1.x form — superseded) — L499
+  - §10.3 Script `script.reef_spectrum_apply` (fields preset, w b r g b2 p uv wm) — L505
+- **§11 `save=` verified; the light runs its own photoperiod (3 Sep 2026, late)** — L521
+  - §11.1 Integration v0.2.1 — L535
+  - §11.2 Home Assistant objects introduced here — L551
+- **§12 Spectrum presets — Custom button, highlight, and one HA lesson** — L573
+  - §12.1 Objects — L575
+  - §12.2 Lesson: HA context does not distinguish a script's writes from a user's — L593
+  - §12.3 Hardware: the burst reboot reproduced — L603
+  - §12.4 The preset set (supersedes the ratio lists in §10) — L610
+  - §12.5 Editable Default, and the native-types gotcha — L632
+  - §12.6 Two dashboard caveats that will look like bugs — L654
+- **§13 The write path — how a healthy fixture stayed dark (4 Sep 2026, late)** — L674
+  - §13.1 What happened — L680
+  - §13.2 Two causes, both in the write path — L695
+  - §13.3 Integration v0.2.3 — L713
+  - §13.4 What this does *not* fix — L747
+  - §13.5 Dashboard and wording — L763
+  - §13.7 The dashboard now saves, and says whether it worked — L775
+- **§14 Master vs Peak vs Schedule: how they actually interact (4 Sep 2026, earlier)** — L829
+  - §14.1 The three findings — L836
+  - §14.2 The three controls, precisely — L852
+  - §14.3 The master decays — evidence, 4 Sep 2026 — L870
+  - §14.4 The schedule toggle is asymmetric — L891
+  - §14.5 What is wrong, ranked — L924
+  - §14.6 Tests to run on hardware (in order) — L934
+  - §14.7 Proposed fixes (decide after tests A and C) — L964
+  - §14.8 Standing facts — L988
+- **§17 Preset apply latency in manual mode (6 Sep 2026)** — L1003
+  - §17.1 The symptom — L1017
+  - §17.2 Where the requests go — L1026
+  - §17.3 The pacing is protection, not overhead — L1057
+  - §17.4 ⚠ Correction to §14.6 test C — `set_manual` is not a drop-in — L1074
+  - §17.5 The proposed change, and what it would cost — L1109
+  - §17.6 ⚠ The regression the proposal does not address — L1158
+  - §17.7 What shipped on the AquaPi side, so it is not duplicated — L1173
+  - §17.8 What is still unmeasured — L1188
+  - §17.9 Release mechanics — L1201
+- **§18 The 30-second stall — why the fixtures went deaf after they were firewalled (12 Sep 2026)** — L1213
+  - §18.1 The symptom, measured — L1224
+  - §18.2 The cause, captured on the firewall — L1242
+  - §18.3 The fix, in the order it was applied, with the probe after each step — L1263
+  - §18.4 What the wire gave up on the way — L1290
+  - §18.5 What was ruled out, so it is not re-chased — L1307
+  - §18.6 Regression checklist — L1328
+- **§19 Home Assistant against the docs — live audit (5 Oct 2026)** — L1344
+  - §19.1 The integration: v0.3.0 running, v0.2.3 released, v0.3.1 written — L1354
+  - §19.2 The moonlight tail — live, and documented only in its own automation descriptions — L1381
+  - §19.3 Other differences, docs → live — L1404
+  - §19.4 What this audit did not cover — L1424
+- **§16 Revision history — superseded claims** — L1433
 
 <!-- /SECTION-INDEX -->
 
@@ -1335,6 +1341,95 @@ means NTP is failing too; ~14 s with `SYN_SENT:CLOSED` states means reflection i
 
 ---
 
+## 19. Home Assistant against the docs — live audit (5 Oct 2026)
+
+*A read-only comparison of this reference, a private status document and the repo against the running Home
+Assistant, made through the HA MCP tools. Nothing was written to HA or to a fixture. It exists
+because three weeks of dashboard and automation work happened outside these documents.*
+
+**Short answer to "did the hardware layer change?"** No. The protocol (§0–§8), the `save=` path
+and the three fixtures are as documented. What moved is the Home Assistant layer on top, plus one
+integration release.
+
+### 19.1 The integration: v0.3.0 running, v0.2.3 released, v0.3.1 written
+
+- **v0.3.0** (commit `2fc2a1c`, 19 Sep) added a `number` entity for the master and for every channel
+  level, `mode: box`. They edit the same coordinator model as the lights (§13.3), so the two views
+  cannot disagree and schedule mode suppresses the live send for both.
+- ⚠ **It was never tagged or released.** HACS and `update.aipai_a8_reef_light_update` both report
+  `v0.2.3` installed and latest, yet 27 number entities exist, so v0.3.0 code is running from a copy
+  made outside HACS. **A HACS redownload of v0.2.3 would remove the number platform**, and the
+  Lighting view has 81 tiles bound to those entities. Publishing a Release closes this (§13.6: a
+  tag alone does nothing).
+- The number entities registered as `number.<area>_a8_pro_light_N_…` — the devices had moved
+  to area <area> by then. Everything registered earlier keeps `<area>_a8_pro_light_N_`.
+  Both prefixes are live; neither is wrong.
+- **v0.3.1** (written 5 Oct, not yet deployed) fixes two things found by reading the code and
+  reproduced against the test harness:
+  1. `_save` trusted its fresh `read=config` where the poll would have rejected it. A full-length
+     reply carrying another serial was written back to flash; a reply one field short (25–28 fields
+     from an 8-channel fixture) parsed as 6-channel and died on a `ValueError`, skipping the
+     cached-config fallback of §13.3. Both now fall back to the last good poll.
+  2. Setup never compared the live serial with the entry's `unique_id`, so an address re-issued to a
+     different A8 would have been driven under the old light's name. It now refuses to load and
+     says why.
+- Still open in the integration, by design or by priority: a failed live write leaves the model at
+  the value that never arrived (the single-channel form of a private status document's `push_all` item); two
+  overlapping `_save` calls on one fixture are an unserialised read-modify-write; services are not
+  unregistered on unload.
+
+### 19.2 The moonlight tail — live, and documented only in its own automation descriptions
+
+Three automations and their helpers, dated 20–21 Sep in their own text. **The descriptions on the
+automations are the primary record**; this is the summary.
+
+| Object | Role |
+|---|---|
+| `automation.reef_lights_moonlight_tail` | At `input_datetime.reef_moonlight_start`, snapshots the daytime spectrum, then writes a **second firmware curve** with `set_schedule`: ratios deep blue 60 / purple 40, everything else 0, peak = min(day peak, ceiling) × (0.20 + 0.80 × lunar illumination), floored at 1. Skipped entirely when illumination is under `reef_moonlight_dark_below`. |
+| `automation.reef_lights_day_curve_restore` | 03:30: writes the day curve back with **explicit ratios** from the snapshot, touching no light entity. Clears `input_boolean.reef_moonlight_active` only if every fixture took the write; otherwise logs an error and retries at 03:45 and at sunrise. With no tail the night before, it is the plain daily re-save. |
+| `automation.reef_lights_moonlight_handover_time` | Parks `reef_moonlight_start` on the brightness crossover: sunset + ramp × (1 − moon peak / day peak). Runs at 20:00, on HA start and on Day Cycle helper changes. Costs no flash write. |
+| `input_boolean.reef_moonlight_tail` / `_active` | Feature switch / "a moonlight curve is on the fixtures and the day curve is owed". |
+| `input_datetime.reef_moonlight_start` / `_end`, `input_number.reef_moonlight_ceiling` / `_dark_below` / `_ramp` | Window and limits. Live: end 03:00, ceiling 3 %, dark below 3 %, ramp 30 min. |
+| `input_text.reef_spectrum_daytime` / `_daytime_label` | The snapshot the restore reads. |
+| `sensor.reef_moon_illumination` | Lunar illumination, percent. |
+
+Two facts from those descriptions that belong with §11 and §14: `set_schedule` stores
+`round(master_at_hour × ratio / 100)` as an **integer per channel** at 24 hourly points, so at a
+peak of 1–3 % most channels round to zero; and the firmware interpolates linearly between hour
+marks, which is why the moonlight curve's ramp is placed on the hour grid before the handover.
+
+Cost: on a moonlit night this is **two flash writes per fixture** (handover and restore) on top of
+any re-save from HA start or a helper change.
+
+### 19.3 Other differences, docs → live
+
+| Topic | Documented | Live, 5 Oct 2026 |
+|---|---|---|
+| Mode | Manual, masters ~45–48 % (a private status document, 12 Sep) | All three in schedule mode; schedule toggle on |
+| Photoperiod | "13 h vs 11 h, never confirmed" | 11:45 → 15:45 → 20:45 → 00:00, 12.25 h, peak 13 % |
+| Presets (§12.1, §12.4) | Default · 100% White · Moonlight · Custom | 14K Daylight · Coral Viewing · 100% White · Moonlight · Custom. "Default" was renamed Coral Viewing; its entity IDs still say `default` |
+| `input_text.reef_spectrum_default` | `35,100,10,20,100,100,90,15` | `18,100,8,12,100,100,100,5` |
+| Stale fallback in `script.reef_spectrum_apply_default` (§12.4) | `25,100,…`, open | Fixed; the fallback equals the helper |
+| Daily 03:30 re-save (§11.2) | In `automation.reef_lights_photoperiod` | Moved to the day-curve restore so the two cannot race |
+| Photoperiod automation (§13.5) | `continue_on_error` on the save; masters set to peak on schedule→on | Neither is present: delay, save, log |
+| Save button on failure (§13.7) | A notification naming the fixtures | Notifications removed 19 Sep; `script.reef_log` lines instead |
+| Activity log | — | `script.reef_log` is called from every lighting script and automation |
+| Serial → light (§6.4, §18.4) | L1/L2 unmapped | **L1 = <serial>, L2 = <serial>, L3 = <serial>** (device registry) |
+| Dashboard (§13.7) | Lighting `views[3]`, Spectrum Presets `sections[1]` | Both still true; the view now has 12 sections, and sections 2–10 hold nine number tiles each |
+
+One live defect noticed in passing: `script.reef_lights_save_schedule` falls back to `float(70)` for
+peak where the newer automations fall back to 13. It bites only if the peak helper is unavailable,
+and then it saves the curve at 70 %.
+
+### 19.4 What this audit did not cover
+
+Dashboard card contents beyond locating them; the wider build's own record, which may already hold
+the moonlight work; the fixtures themselves (no `read=config` was issued, so the stored curves were
+not read back); and the HA log only since that morning's restart — no `aipai_a8` entries in under
+an hour, which is weak evidence.
+
+---
+
 ## 16. Revision history — superseded claims
 
 *Added 5 Sep 2026 when the doc layer was restructured. Numbered §16 because §15 is retired and never
@@ -1358,3 +1453,10 @@ it in the file so this stays the trailing appendix — a reorder, never a renumb
 | 16.12 | Route B is moot while Route A holds and the fixtures are firewalled (§6.3, §14.8) | Route B was built anyway, as a *sink*: the fixtures now sit connected to the local broker, which is what stopped the stall. Still not the control path. The DNS override was never needed — Destination NAT catches the by-IP connect. | §18.3, §18.4 — 12 Sep 2026 |
 | 16.13 | Preset slowness "is not a fault. It is `WRITE_SPACING` doing its job" (§17.1); the fixtures are simply slow per request | The fixtures answer in ~15 ms when awake and were **deaf ~15 s in every 30** — a blocking cloud-contact cycle the 4 Sep firewall turned into timeouts. §17's request-count analysis stands as a multiplier of exposure, not as the cause. | §18.1, §18.2 — 12 Sep 2026 |
 | 16.14 | The §13.3 retry budget (5 s + 0.8 s + 5 s) covers a stalled fixture | It was shorter than the ~15 s stall, so a double timeout was the common case, not the rare one. Moot after §18.3, but the number is worth knowing if a stall ever returns. | §18.1 — 12 Sep 2026 |
+| 16.15 | L1/L2 serial mapping is open (§16.11, §18.4) | L1 = <serial>, L2 = <serial>, L3 = <serial>, from the HA device registry. | §19.3 — 5 Oct 2026 |
+| 16.16 | The preset set is Default · 100% White · Moonlight · Custom, and Default is `35,100,10,20,100,100,90,15` (§12.1, §12.4) | Five presets; Default became Coral Viewing at `18,100,8,12,100,100,100,5`, and 14K Daylight was added. The stale fallback literal in `reef_spectrum_apply_default` is fixed. | §19.3 — 5 Oct 2026 |
+| 16.17 | `automation.reef_lights_photoperiod` re-saves daily at 03:30, carries `continue_on_error`, and sets the masters to peak on schedule→on (§11.2, §13.5) | The 03:30 re-save moved to `automation.reef_lights_day_curve_restore`; the other two are not in the live automation. | §19.2, §19.3 — 5 Oct 2026 |
+| 16.18 | The Save button reports a partial save with a notification naming the fixtures (§13.7) | Notifications were removed 19 Sep; it writes activity-log lines. | §19.3 — 5 Oct 2026 |
+| 16.19 | One firmware curve per day: the photoperiod (§11) | Two on a moonlit night — the day curve and a moonlight curve handed over at the dusk crossover and restored at 03:30. | §19.2 — 5 Oct 2026 |
+| 16.20 | Every entity carries the prefix `<area>_a8_pro_light_N_` (§10) | The v0.3.0 number entities are `number.<area>_a8_pro_light_N_…`; both prefixes are live. | §19.1 — 5 Oct 2026 |
+| 16.21 | The read before a save is safe to trust; a bad one only ever stalls (§13.3) | It could be a foreign or truncated reply, and was written back or crashed the save. v0.3.1 checks it as the poll does. | §19.1 — 5 Oct 2026 |

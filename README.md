@@ -1,16 +1,52 @@
-# A8 Pro II — Control Protocol (reverse-engineered)
+# AIPAI A8 Pro II reef lights — local control for Home Assistant
 
-Native, local control of **A8 Pro II** reef lights (and their A8/A7 siblings) — no vendor cloud,
-no AIPAI app account. This repo documents the control protocol recovered from static analysis of
-the AIPAI Android app, plus a stdlib-only probe you can run against your own fixtures.
+A Home Assistant integration for **AIPAI / A+ A8 Pro II** reef lights (and their A8/A7 siblings)
+that talks to the HTTP server built into each fixture. No vendor cloud, no AIPAI app account, no
+YAML. This repo also documents the control protocol it is built on, recovered from static analysis
+of the AIPAI Android app, with a stdlib-only probe you can run against your own fixtures.
 
-> **Goal:** drive these lights from Home Assistant, per channel, entirely on the LAN.
->
-> **Status: Route A confirmed on hardware (3 Sep 2026).** An A8 Pro II (firmware model string `A8PRO6`,
-> 2024 firmware) on home Wi-Fi answers `GET http://<ip>/?read=config` and drives its channels from
-> `GET http://<ip>/?b2=1023` — no app, no account, no cloud. A **Home Assistant integration** (one device
-> per fixture, installable via HACS) is in [`custom_components/aipai_a8/`](custom_components/aipai_a8/) — installed and
-> working on HA 2026.9. Details in §8.
+## Use it in Home Assistant
+
+**1. Check your light speaks the protocol.** With the light on your home Wi-Fi, open
+`http://<light-ip>/?read=config` in a browser. A long line of values separated by `|` means it will
+work. Anything else (no answer, a web page, an error) means this integration cannot drive it — the
+model may use different firmware. Tested on the A8 Pro II (firmware model string `A8PRO6`, 8
+channels, 2024 firmware); other A8/A7 models share the app and are expected to work but are
+unverified. If yours answers but misbehaves, open an issue with the `read=config` line.
+
+**2. Give each light a DHCP reservation** in your router, so its address never changes.
+
+**3. Install.** HACS → ⋮ → *Custom repositories* → add
+`https://github.com/kenbrinkman/A8-Pro-II-Control`, type *Integration* → *Download* → restart
+Home Assistant.
+
+**4. Add each light.** *Settings → Devices & services → Add integration → "AIPAI A8 Reef Light"*,
+and enter its IP address. Repeat per fixture.
+
+You get one device per fixture: a master dimmer, a dimmer and a 0–100 % number per LED channel,
+heatsink temperature, the fixture's mode and clock, and two services that store a day cycle or
+fixed levels in the light itself. The full entity list and behaviour notes are in the
+[integration README](custom_components/aipai_a8/README.md).
+
+**Three things that will otherwise surprise you:**
+
+- **Sliders are a preview; only a save persists.** The firmware re-applies its *stored*
+  configuration every few minutes and after any reboot, so a level set with a slider does not
+  stick. Call `aipai_a8.set_schedule` to have the light run a sunrise-to-night curve on its own, or
+  `aipai_a8.set_manual` to store fixed levels.
+- **The light cannot report what its LEDs are doing.** Home Assistant shows what it last sent. Use
+  one controller: changes made in the AIPAI app are invisible to Home Assistant.
+- **Do not half-firewall the lights.** They work with internet access left alone. If you block
+  them, a plain block rule makes each fixture ignore local commands for about 15 s of every 30 s;
+  see the warning under [Security findings](#7-security-findings) for the rules that avoid it.
+
+> **Status:** running three A8 Pro II fixtures on a reef tank since September 2026, Home Assistant
+> 2026.9. Independent work, not affiliated with the manufacturer — see the
+> [disclaimer](#disclaimer).
+
+---
+
+## The protocol
 
 Vendor: 济南海内无双科技有限公司 (Jinan Hainei Wushuang Technology, Jinan, China). App published as
 "darden inc."; backend `doseen.com` → Alibaba Cloud. Lights are marketed as Radion XR30 clones
@@ -286,11 +322,18 @@ Two options, same protocol underneath:
 
 **[`custom_components/aipai_a8/`](custom_components/aipai_a8/) — the integration (recommended).**
 Add a light by IP in the UI and get one device with a master dimmer, one dimmer per channel,
-temperature/mode/clock sensors, a "push levels" button and — since v0.2.0 — two services,
+a 0–100 % number per level, temperature/mode/clock sensors, a "push levels" button and two services,
 `aipai_a8.set_schedule` (store a photoperiod, light runs it itself) and `aipai_a8.set_manual`
 (store fixed levels / park dark), both backed by `save=`. Installable through HACS as a custom
 repository. Verified on HA 2026.9 against the fixture above. See its
 [README](custom_components/aipai_a8/README.md).
+
+*v0.3.1* — the read that precedes every save is now held to the same checks as the poll (right
+serial, right channel count) and falls back to the last good poll otherwise; and a light whose IP
+address has been handed to a different fixture refuses to load with a message saying so, rather
+than driving the wrong light. *v0.3.0* — every channel level and the master also exist as a
+0–100 % `number` entity (a text field, easier than a slider on a touch panel). *v0.2.3* — a
+stalled request is retried, and one unreachable light no longer cancels a write to the others.
 
 *v0.2.2* — the fixture's fan thresholds (`read=config[2..4]`) now ride on the temperature sensor
 as the attributes `fan_on` / `fan_off` / `thermal_cutoff`, published in that sensor's display unit,
