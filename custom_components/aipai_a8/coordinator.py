@@ -12,10 +12,12 @@ Entities restore their last state on HA restart and write it back in here.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
 import logging
 import time
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -29,6 +31,7 @@ from .api import (
     A8Error,
     blob_from_config,
     channel_names,
+    schedule_rows,
     level_mismatch,
     tz_string,
 )
@@ -37,6 +40,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MISMATCH_TOLERANCE_PCT,
+    VERIFY_RETRY_DELAY,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,6 +52,16 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
     """Polls read=config and holds the channel model."""
 
     config_entry: A8ConfigEntry
+
+    # The curve and spectrum ratios of the last schedule this coordinator wrote,
+    # held in memory only: None until the first set_schedule after a restart.
+    last_written: dict[str, list[int]] | None = None
+    last_ratios: dict[str, int] | None = None
+    # Context of a set-point edit made through one entity (the number), handed
+    # to the channel's other entity (the light) so both state changes carry the
+    # user who made it. Without this the light's update is context-less and an
+    # automation watching it cannot tell a hand edit from a restored state.
+    _edit_context: dict[str, Any] | None = None
 
     def __init__(
         self,
@@ -123,6 +137,56 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
             return None
         return level_mismatch(self.believed_levels(), stored, MISMATCH_TOLERANCE_PCT)
 
+    def stored_schedule(self) -> dict[str, list[int]] | None:
+        """The 24-point curve the fixture holds in flash, per channel."""
+        if self.data is None:
+            return None
+        rows = schedule_rows(self.data)
+        if rows is None:
+            return None
+        return {k: rows[i] for i, k in enumerate(self.keys) if i < len(rows)}
+
+    def curve_mismatch(self) -> dict[str, tuple[list[int], list[int]]] | None:
+        """Channels whose stored curve is not the one this coordinator last wrote.
+
+        {channel: (written, stored)} for the rows that differ, {} when the
+        fixture holds exactly what was written, None when there is nothing to
+        compare: the fixture is in manual mode, nothing has been written since
+        Home Assistant started, or the stored curve could not be read.
+        """
+        if self.data is None or self.data.mode != 1 or self.last_written is None:
+            return None
+        stored = self.stored_schedule()
+        if stored is None:
+            return None
+        return {
+            k: (self.last_written[k], stored[k])
+            for k in self.keys
+            if k in self.last_written and k in stored and self.last_written[k] != stored[k]
+        }
+
+    def spectrum_pending(self) -> dict[str, tuple[int, int]] | None:
+        """Channel set points that differ from the ratios of the last curve written.
+
+        In schedule mode a set-point edit changes Home Assistant's model and
+        sends nothing; the fixture keeps the curve it has until the next
+        set_schedule. {channel: (set point, ratio written)} for those, {} when
+        they agree, None in manual mode or before the first write.
+        """
+        if self.data is None or self.data.mode != 1 or self.last_ratios is None:
+            return None
+        return {
+            k: (self.setpoint[k], self.last_ratios[k])
+            for k in self.keys
+            if k in self.last_ratios and self.setpoint[k] != self.last_ratios[k]
+        }
+
+    def take_edit_context(self, key: str) -> Any | None:
+        """Hand over (once) the context of the latest edit to this channel."""
+        if not self._edit_context:
+            return None
+        return self._edit_context.pop(key, None)
+
     # ---- writes ----------------------------------------------------------
 
     def _live_sets_reach_the_led(self) -> bool:
@@ -163,8 +227,12 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
             raise UpdateFailed(f"set all failed: {err}") from err
         self.async_update_listeners()
 
-    async def set_channel(self, key: str, pct: int) -> None:
+    async def set_channel(self, key: str, pct: int, context: Any | None = None) -> None:
         pct = max(0, min(100, int(pct)))
+        if context is not None:
+            if self._edit_context is None:
+                self._edit_context = {}
+            self._edit_context[key] = context
         self.setpoint[key] = pct
         if pct > 0:
             self.last_nonzero[key] = pct
@@ -245,21 +313,75 @@ class A8Coordinator(DataUpdateCoordinator[A8Config]):
         blob = blob_from_config(cfg, **overrides)
         try:
             await self.client.save_config(blob)
-            await self.client.set_clock(int(time.time()))
         except A8Error as err:
             raise UpdateFailed(f"{self.client.host}: save failed: {err}") from err
+        try:
+            await self.client.set_clock(int(time.time()))
+        except A8Error as err:
+            raise UpdateFailed(
+                f"{self.client.host}: config saved, but setting the clock failed: {err}"
+            ) from err
+        await self._verify_save(overrides)
         _LOGGER.info(
             "%s: saved mode=%s tz=%s", self.client.host, overrides.get("mode", cfg.mode), overrides["timezone"]
         )
         await self.async_request_refresh()
 
-    async def save_schedule(self, points: dict[str, list[int]]) -> None:
+    async def _verify_save(self, overrides: dict[str, Any]) -> None:
+        """Read the configuration back and check the fixture holds what was sent.
+
+        The firmware answers `true` to a save; that says the request was
+        accepted, not what is in flash. A read that fails or is not usable
+        leaves the save unverified (logged, not raised): the write itself was
+        acknowledged, and raising would make every caller write flash again
+        over a stalled read. A read that succeeds and differs is a failure.
+        """
+        problems: list[str] = []
+        # Two looks, a moment apart: a read that lands while the firmware is
+        # still committing must not be reported as a save that did not hold.
+        for attempt in (1, 2):
+            if attempt == 2:
+                await asyncio.sleep(VERIFY_RETRY_DELAY)
+            try:
+                after = await self.client.get_config()
+            except A8Error as err:
+                _LOGGER.warning("%s: save not verified, read-back failed: %s", self.client.host, err)
+                return
+            if self._not_this_fixture(after):
+                _LOGGER.warning("%s: save not verified, read-back was not usable", self.client.host)
+                return
+            problems = []
+            if "mode" in overrides and after.mode != overrides["mode"]:
+                problems.append(f"mode {after.mode}, sent {overrides['mode']}")
+            if "schedule" in overrides and schedule_rows(after) != [
+                [max(0, min(100, int(p))) for p in row] for row in overrides["schedule"]
+            ]:
+                problems.append("stored curve differs from the one sent")
+            if "levels_pct" in overrides and list(after.levels_pct) != [
+                max(0, min(100, int(v))) for v in overrides["levels_pct"]
+            ]:
+                problems.append(f"stored levels {after.levels_pct}, sent {overrides['levels_pct']}")
+            if not problems:
+                return
+        raise UpdateFailed(
+            f"{self.client.host}: save was acknowledged but not held: " + "; ".join(problems)
+        )
+
+    async def save_schedule(
+        self, points: dict[str, list[int]], ratios: dict[str, float] | None = None
+    ) -> None:
         """Store a 24-point curve per channel and put the fixture in schedule mode.
 
         The fixture then runs the photoperiod itself (survives reboots, no
         polling needed). Channels not in `points` get a flat zero row.
         """
         rows = [list(points.get(k, [0] * 24)) for k in self.keys]
+        # Recorded before the write: if the save then fails or is not held, the
+        # curve-mismatch sensor reports the fixture against what was intended.
+        self.last_written = {k: rows[i] for i, k in enumerate(self.keys)}
+        self.last_ratios = (
+            None if ratios is None else {k: int(round(float(ratios.get(k, 0)))) for k in self.keys}
+        )
         await self._save(mode=1, schedule=rows)
 
     async def save_manual(self, levels: dict[str, int] | None = None) -> None:

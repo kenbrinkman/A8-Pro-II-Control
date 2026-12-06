@@ -96,6 +96,15 @@ to local commands for about 15 s of every 30 s — see *Security findings* in th
   stands until the next poll (v0.2.1). The read that precedes a save is checked the same way, and
   a save falls back to the last good poll rather than writing a bad reply back to flash (v0.3.1).
 
+- **Saves are read back.** After `save=` the integration reads the configuration again and compares
+  mode, curve and stored levels with what it sent; a difference (checked twice, two seconds apart)
+  fails the service call and names the fixture. A read-back that stalls leaves the save unverified
+  and logs a warning rather than failing. In schedule mode three diagnostics follow from the same
+  readback: **Stored curve peak** (the 24 stored points per channel as the `points` attribute),
+  **Stored curve differs** (the fixture's curve is not the one last written; unknown until the first
+  `set_schedule` after a restart, the last write is held in memory) and **Spectrum not in curve**
+  (set points edited since the last write: they reach the light with the next `set_schedule`) (v0.4.0).
+
 ## Services
 
 - **`aipai_a8.set_schedule`** — `sunrise`, `full_day`, `sunset`, `night`, `peak`, optional

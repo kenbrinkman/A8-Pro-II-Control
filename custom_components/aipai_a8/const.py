@@ -25,6 +25,8 @@ RETRY_BACKOFF = 0.8  # seconds to wait before the retry
 # burst reboot.
 DEVICE_SPACING = 1.0
 WRITE_SPACING = 0.15  # seconds between consecutive channel commands to one fixture
+# Pause before the second read-back when the first one after a save disagrees.
+VERIFY_RETRY_DELAY = 2.0
 RAW_MAX = 1023  # live channel command is 10-bit
 
 # How far the fixture's stored levels may sit from what Home Assistant believes

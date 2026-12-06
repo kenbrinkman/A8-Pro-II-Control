@@ -30,7 +30,8 @@ from .entity import A8Entity
 async def async_setup_entry(
     hass: HomeAssistant, entry: A8ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    async_add_entities([A8StoredMismatch(entry.runtime_data)])
+    co = entry.runtime_data
+    async_add_entities([A8StoredMismatch(co), A8CurveMismatch(co), A8SpectrumPending(co)])
 
 
 class A8StoredMismatch(A8Entity, BinarySensorEntity):
@@ -73,4 +74,64 @@ class A8StoredMismatch(A8Entity, BinarySensorEntity):
         if diff:
             attrs["differing_channels"] = sorted(diff)
             attrs["worst_gap_pct"] = max(abs(b - s) for b, s in diff.values())
+        return attrs
+
+
+class A8CurveMismatch(A8Entity, BinarySensorEntity):
+    """On when the curve in the fixture is not the curve Home Assistant last wrote.
+
+    Schedule mode only. `read=config` returns the 24 stored points per channel,
+    so this is a real readback: a fixture that missed a write, or still holds
+    last night's curve, shows here. Unknown until the first set_schedule after
+    Home Assistant starts (the last write is held in memory), and in manual mode.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "curve_mismatch"
+
+    def __init__(self, coordinator: A8Coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.serial}_curve_mismatch"
+
+    @property
+    def is_on(self) -> bool | None:
+        diff = self.coordinator.curve_mismatch()
+        return None if diff is None else bool(diff)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        diff = self.coordinator.curve_mismatch()
+        attrs: dict[str, Any] = {"written": self.coordinator.last_written is not None}
+        if diff:
+            attrs["differing_channels"] = sorted(diff)
+        return attrs
+
+
+class A8SpectrumPending(A8Entity, BinarySensorEntity):
+    """On when the channel set points are not the spectrum of the stored curve.
+
+    In schedule mode a set-point edit sends nothing; it reaches the fixture
+    with the next set_schedule. This is the schedule-mode counterpart of
+    "Stored config differs". Unknown in manual mode and before the first write.
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "spectrum_pending"
+
+    def __init__(self, coordinator: A8Coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.serial}_spectrum_pending"
+
+    @property
+    def is_on(self) -> bool | None:
+        diff = self.coordinator.spectrum_pending()
+        return None if diff is None else bool(diff)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        diff = self.coordinator.spectrum_pending()
+        attrs: dict[str, Any] = {"ratios_written": self.coordinator.last_ratios}
+        if diff:
+            attrs["differing_channels"] = sorted(diff)
         return attrs

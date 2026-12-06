@@ -54,7 +54,9 @@ class A8ChannelLevel(_A8LevelBase):
         return float(self.coordinator.setpoint[self._key])
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.coordinator.set_channel(self._key, int(round(value)))
+        # The channel's light entity is the same set point; pass this call's
+        # context along so its state change carries the same user.
+        await self.coordinator.set_channel(self._key, int(round(value)), context=self._context)
 
 
 class A8MasterLevel(_A8LevelBase):

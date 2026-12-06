@@ -72,6 +72,21 @@ def _minutes(t: dt_time) -> int:
     return t.hour * 60 + t.minute
 
 
+def _entry_ids(device: dr.DeviceEntry) -> list[str]:
+    """Config entry ids of a device, on old and new Home Assistant alike.
+
+    `DeviceEntry.config_entries` is deprecated (a device belongs to one config
+    entry) and stops working in Home Assistant 2027.10; `config_entry_id`
+    replaces it. Older cores have only the set.
+    """
+    entry_id = getattr(device, "config_entry_id", None)
+    if entry_id:
+        return [entry_id]
+    if hasattr(type(device), "config_entry_id"):
+        return []
+    return list(device.config_entries)
+
+
 def _coordinators_for(hass: HomeAssistant, device_ids: list[str]) -> list[A8Coordinator]:
     registry = dr.async_get(hass)
     out: list[A8Coordinator] = []
@@ -79,7 +94,7 @@ def _coordinators_for(hass: HomeAssistant, device_ids: list[str]) -> list[A8Coor
         device = registry.async_get(device_id)
         if device is None:
             raise ServiceValidationError(f"unknown device {device_id}")
-        for entry_id in device.config_entries:
+        for entry_id in _entry_ids(device):
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry and entry.domain == DOMAIN and entry.state is ConfigEntryState.LOADED:
                 out.append(entry.runtime_data)
@@ -142,7 +157,7 @@ async def _svc_set_schedule(call: ServiceCall) -> None:
         # Default ratios: HA's current channel set points (the spectrum the user dialled in).
         r = ratios if ratios is not None else {k: coordinator.setpoint[k] for k in coordinator.keys}
         points = {k: scale_points(master, r.get(k, 0)) for k in coordinator.keys}
-        await coordinator.save_schedule(points)
+        await coordinator.save_schedule(points, r)
 
     await _apply_each(_coordinators_for(hass, call.data["device_id"]), _one, "set_schedule")
 

@@ -319,6 +319,24 @@ def level_mismatch(
     }
 
 
+def schedule_rows(cfg: A8Config) -> list[list[int]] | None:
+    """The stored 24-point curve per channel as integers, or None if any row is unreadable.
+
+    `read=config` returns the curve the fixture holds in flash, so this is the
+    one readback of what a fixture in schedule mode is actually running.
+    """
+    rows: list[list[int]] = []
+    for row in cfg.schedule[: cfg.channels]:
+        try:
+            pts = [int(float(p)) for p in row.split(",")]
+        except ValueError:
+            return None
+        if len(pts) != 24:
+            return None
+        rows.append(pts)
+    return rows if len(rows) == cfg.channels else None
+
+
 def tz_string(utc_offset_seconds: int | float) -> str:
     """HA's UTC offset -> the fixture's timezone field ('8', '-4', '5.5')."""
     hours = utc_offset_seconds / 3600

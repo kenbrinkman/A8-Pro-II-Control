@@ -17,7 +17,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .api import A8Config
+from .api import A8Config, schedule_rows
+from .const import CHANNEL_KEYS
 from .coordinator import A8ConfigEntry, A8Coordinator
 from .entity import A8Entity
 
@@ -102,11 +103,29 @@ SENSORS: tuple[A8SensorDescription, ...] = (
 )
 
 
+def _curve_peak(cfg: A8Config) -> int | None:
+    rows = schedule_rows(cfg)
+    return None if rows is None else max(max(r) for r in rows)
+
+
+def _curve_points(cfg: A8Config) -> dict[str, Any] | None:
+    rows = schedule_rows(cfg)
+    if rows is None:
+        return None
+    lit = [h for h in range(24) if any(r[h] for r in rows)]
+    return {
+        "points": {k: rows[i] for i, k in enumerate(CHANNEL_KEYS[: len(rows)])},
+        "lit_hours": lit,
+    }
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: A8ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(A8Sensor(coordinator, d) for d in SENSORS)
+    async_add_entities(
+        [A8Sensor(coordinator, d) for d in SENSORS] + [A8StoredCurve(coordinator)]
+    )
 
 
 class A8Sensor(A8Entity, SensorEntity):
@@ -153,3 +172,32 @@ class A8Sensor(A8Entity, SensorEntity):
             return None
         attrs["threshold_unit"] = self.unit_of_measurement
         return attrs
+
+
+class A8StoredCurve(A8Entity, SensorEntity):
+    """The 24-point curve held in the fixture's flash, read back on every poll.
+
+    State is the highest stored point across all channels (percent); the
+    `points` attribute carries the 24 hourly values per channel and `lit_hours`
+    the hour marks at which any channel is above zero. In manual mode the curve
+    is still stored but not running: read the Mode sensor alongside.
+    """
+
+    _attr_translation_key = "stored_curve"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = "%"
+    _attr_icon = "mdi:chart-bell-curve"
+    # 192 integers that change twice a day: keep them out of the recorder's attribute table.
+    _unrecorded_attributes = frozenset({"points"})
+
+    def __init__(self, coordinator: A8Coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.serial}_stored_curve"
+
+    @property
+    def native_value(self) -> int | None:
+        return None if self.coordinator.data is None else _curve_peak(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return None if self.coordinator.data is None else _curve_points(self.coordinator.data)

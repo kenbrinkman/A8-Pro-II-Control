@@ -57,11 +57,20 @@
       },
       "thermal_cutoff": {
         "name": "Thermal cutoff"
+      },
+      "stored_curve": {
+        "name": "Stored curve peak"
       }
     },
     "binary_sensor": {
       "stored_mismatch": {
         "name": "Stored config differs"
+      },
+      "curve_mismatch": {
+        "name": "Stored curve differs"
+      },
+      "spectrum_pending": {
+        "name": "Spectrum not in curve"
       }
     },
     "button": {

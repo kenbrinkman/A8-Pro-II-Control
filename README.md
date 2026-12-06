@@ -328,6 +328,13 @@ a 0–100 % number per level, temperature/mode/clock sensors, a "push levels" bu
 repository. Verified on HA 2026.9 against the fixture above. See its
 [README](custom_components/aipai_a8/README.md).
 
+*v0.4.0* — the stored curve is read back: a **Stored curve peak** sensor carries the 24 points per
+channel the fixture holds in flash, every save is read back and fails if the fixture does not hold
+what was sent, **Stored curve differs** flags a fixture whose curve is not the one last written, and
+**Spectrum not in curve** flags channel set points edited in schedule mode but not yet written. A
+level set through a `number` entity now carries the user's context onto the channel's `light`
+entity, and the device lookup no longer uses the deprecated `DeviceEntry.config_entries`.
+
 *v0.3.1* — the read that precedes every save is now held to the same checks as the poll (right
 serial, right channel count) and falls back to the last good poll otherwise; and a light whose IP
 address has been handed to a different fixture refuses to load with a message saying so, rather

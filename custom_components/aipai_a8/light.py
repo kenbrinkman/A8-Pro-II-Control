@@ -73,6 +73,14 @@ class A8ChannelLight(_A8LightBase):
                 if pct > 0:
                     co.last_nonzero[self._key] = pct
 
+    def _handle_coordinator_update(self) -> None:
+        # An edit made through the channel's number entity: adopt its context,
+        # so this state change is attributed to the same user.
+        context = self.coordinator.take_edit_context(self._key)
+        if context is not None:
+            self.async_set_context(context)
+        super()._handle_coordinator_update()
+
     @property
     def is_on(self) -> bool:
         return self.coordinator.setpoint[self._key] > 0
